@@ -8,7 +8,7 @@ RUN npm ci
 
 # Restlichen Source-Code kopieren und bauen
 COPY . .
-RUN npm run prod:build
+RUN npm run build:prod
 
 # Stage 2: Auslieferung mit Nginx
 FROM nginx:alpine
