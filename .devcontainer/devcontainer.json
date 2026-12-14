@@ -1,0 +1,18 @@
+{
+  "name": "${localWorkspaceFolderBasename}",
+  // Per Digest gepinnt. Neuen Digest holen: docker buildx imagetools inspect <image>:<tag>
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm@sha256:06701e75787b0b948709e803f95b42cabf37607b1c308c57471d6f0252149d87",
+  // Gleicher Pfad wie auf dem Host, damit Pfade in Fehlermeldungen für Agenten und Editor stimmen.
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
+  // root im Container ist unter rootless Docker der Host-Nutzer dev: Dateien gehören weiter dev.
+  "containerUser": "root",
+  "remoteUser": "root",
+  // Ports als "host:container" schreiben, z. B. ["3000:3000"]: auf diesem Server sind sie dann nur
+  // über Tailscale erreichbar (http://vmd39096:3000). Eine bloße Zahl landet nur auf 127.0.0.1.
+  // Belegt (Coolify): 80, 443, 6001, 6002, 8000, 8080.
+  "appPort": [],
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  }
+}
