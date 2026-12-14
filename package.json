@@ -39,6 +39,7 @@
 		"@types/jest": "^30.0.0",
 		"@types/node": "^24.10.0",
 		"babel-jest": "^30.2.0",
+		"baseline-browser-mapping": "^2.11.44",
 		"bootstrap": "^5.3.8",
 		"bootstrap-icons": "^1.13.1",
 		"eslint": "^9.39.1",
@@ -55,5 +56,16 @@
 		"tsx": "^4.20.6",
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.46.3"
+	},
+	"dependencies": {
+		"@sentry/browser": "^11.27.0"
+	},
+	"allowScripts": {
+		"@parcel/watcher@2.5.1": true,
+		"@swc/core@1.15.0": true,
+		"esbuild@0.25.12": true,
+		"lmdb@2.8.5": true,
+		"msgpackr-extract@3.0.3": true,
+		"unrs-resolver@1.11.1": true
 	}
 }
