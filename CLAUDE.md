@@ -43,6 +43,7 @@ Alle drei bauen `new PromptContext(new IOProvider(input, output))` und rufen `ru
 **Memoisierung (`core/context.ts`):** `ctx.prompts` ist ein Proxy um `Prompts`. Jede Frage wird nur einmal gestellt, danach kommt die Antwort aus dem Cache. Deshalb kann die Logik dieselbe Frage in verschiedenen Zweigen bedenkenlos erneut aufrufen. Mit `ctx.setCached(key, value)` lassen sich Antworten vorbelegen, die sich aus dem Kontext ergeben (z. B. `warNotarztBeteiligt` bei NAW/ITW); die Frage wird dann nicht mehr gestellt. `flushCached` erzwingt eine erneute Abfrage. Der Proxy meldet dem `TestInputProvider` außerdem den Namen der aktuellen Frage.
 
 **Logik (`core/logic/`):**
+
 - `program.ts`: Einstieg. Fragt KV-Typ, Vorhaltung, Dispositionsstichwort und Fahrzeug ab und verzweigt dann.
 - `einsatz-typ/`: Transport, Arzt-Zubringer, kein Transport.
 - `transport-typ/`: Krankentransport, Notfall, Notarzt, RTH, KTP-Herabstufung. Diese Module bestimmen die `Einsatzart`.
@@ -54,10 +55,21 @@ Alle drei bauen `new PromptContext(new IOProvider(input, output))` und rufen `ru
 ## Tests
 
 Tests in `tests/*.test.ts` nutzen `runTest(answers, expectedResult)` aus `tests/util.ts`. `answers` ordnet Methodennamen von `Prompts` ihren Antworten zu. `runTest` prüft zweierlei:
+
 1. Das Ergebnis entspricht `expectedResult`. Bei Fehlerergebnissen wird nur geprüft, dass ein Fehler entsteht, der Text wird nicht verglichen (`{ error: "" }` genügt).
 2. Es wurden **genau** die Fragen gestellt, die in `answers` stehen. Fehlt eine Antwort, wirft `TestInputProvider` einen Fehler. Eine überflüssige Antwort lässt den Test ebenfalls fehlschlagen.
 
 Wenn eine Änderung die Fragenfolge verändert, müssen deshalb die `answers` der betroffenen Tests angepasst werden.
+
+Weitere Helfer in `tests/util.ts`:
+
+- Antwort-Bausteine wie `transport(stichwort, fahrzeug)`, `keinTransport(...)`, `KEIN_BG_FALL`, `SELBSTZAHLER`; `verrechenbar(callType, tarif, kostenträger)` baut das erwartete Ergebnis.
+- `runTestAbbruch` für Pfade, die mit einer Ausnahme enden; `runFunktion`/`runFunktionAbbruch` testen einzelne Funktionen wie `findBillingType`.
+- `erwarteMeldung(lauf, "name")` prüft, ob ein Hinweis aus `Messages` ausgegeben wurde.
+- Option `start` steigt direkt in eine Logikfunktion ein, `nichtAngeboteneAntwortenErlauben` lässt Antworten zu, die die Frage nicht anbietet (sonst schlägt der Test fehl). So lassen sich Zweige testen, die die Oberfläche nicht erreicht.
+- `ablehnungsgrundNotarzt` ist eine zusammengesetzte Frage: Tests beantworten `ablehnungsgrundNotarzt_Auswahl` (und ohne Transport `ablehnungsgrundNotarzt_NurRdAusreichend`).
+
+`tests/alle-pfade.test.ts` geht jeden Pfad durch, den die Oberfläche anbietet, und prüft allgemeine Eigenschaften (keine unerwarteten Ausnahmen, keine doppelte Frage, Tarif passt zum Kostenträger, jede Einsatzart erreichbar). Bekannte Lücken sind dort ausdrücklich ausgenommen.
 
 ## TypeScript
 

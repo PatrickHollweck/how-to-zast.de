@@ -15,8 +15,14 @@ export type PromptAnswersMap = Partial<{
 	[Key in PromptKeys]: Awaited<ReturnType<Prompts[Key]>>;
 }>;
 
+export interface TestMeldung {
+	type: MessageType;
+	text: string;
+}
+
 export class TestOutputProvider extends OutputProvider {
 	private isSilentMode: boolean;
+	private meldungen: TestMeldung[] = [];
 
 	constructor(isSilentMode = true) {
 		super();
@@ -28,6 +34,8 @@ export class TestOutputProvider extends OutputProvider {
 		type: MessageType,
 		messages: string[],
 	): Promise<void> {
+		this.meldungen.push({ type, text: messages.join(" ") });
+
 		if (!this.isSilentMode) {
 			console.log(type, ...messages);
 		}
@@ -38,6 +46,10 @@ export class TestOutputProvider extends OutputProvider {
 	public override async result(result: ProgramResultNonError): Promise<void> {
 		await this.info(JSON.stringify(result));
 	}
+
+	public getMeldungen() {
+		return this.meldungen;
+	}
 }
 
 export class TestInputProvider extends InputProvider {
@@ -46,7 +58,13 @@ export class TestInputProvider extends InputProvider {
 
 	private currentQuestionKey: PromptKeys | null = null;
 
-	constructor(answers: PromptAnswersMap) {
+	// Mit `nurAngeboteneAntworten = false` sind auch Antworten erlaubt, die
+	// die Frage nicht zur Auswahl stellt (für Zweige, die die Oberfläche
+	// derzeit nicht erreicht).
+	constructor(
+		answers: PromptAnswersMap,
+		private nurAngeboteneAntworten = true,
+	) {
 		super();
 
 		this.answers = answers;
@@ -69,6 +87,15 @@ export class TestInputProvider extends InputProvider {
 		if (answer == null) {
 			throw new Error(
 				`Es wurde keine Antwort auf folgende die Frage mit diesem Titel bereitgestellt: "${options.title}"`,
+			);
+		}
+
+		if (
+			this.nurAngeboteneAntworten &&
+			!options.choices.some((choice) => choice.value === answer)
+		) {
+			throw new Error(
+				`Die Antwort "${String(answer)}" steht bei der Frage "${options.title}" nicht zur Auswahl!`,
 			);
 		}
 

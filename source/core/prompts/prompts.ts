@@ -255,13 +255,19 @@ export class Prompts {
 		);
 	}
 
+	// Zusammengesetzte Frage: Die Teilfragen laufen über `ctx.prompts`, damit
+	// jede nur einmal gestellt wird und in Tests einzeln beantwortet werden kann.
 	public async ablehnungsgrundNotarzt() {
 		if (!(await this.ctx.prompts.wurdePatientTransportiert())) {
-			if (await this.ablehnungsgrundNotarzt_NurRdAusreichend()) {
+			if (await this.ctx.prompts.ablehnungsgrundNotarzt_NurRdAusreichend()) {
 				return t.AblehungsgrundNotarzt.KeineLeistung;
 			}
 		}
 
+		return await this.ctx.prompts.ablehnungsgrundNotarzt_Auswahl();
+	}
+
+	public ablehnungsgrundNotarzt_Auswahl() {
 		return this.ctx.io.in.select({
 			title: `Trifft eine der folgenden Aussagen zu? **Der Notarzt...**`,
 			choices: getAbrechnungsfähigkeitNotarztChoices(false),
