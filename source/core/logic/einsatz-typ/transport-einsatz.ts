@@ -6,8 +6,10 @@ import * as t from "../../prompts/types.js";
 import { AbrechnungsContext } from "../billing/types.js";
 import { Transportart, Einsatzart } from "../einsatzarten.js";
 
+import { handle_KTR_SZ } from "../billing/util.js";
 import { findBillingType } from "../billing/billing.js";
 import { handleRtwNotfall } from "../transport-typ/notfall.js";
+import { handleKtpNotfall } from "../transport-typ/ktp-notfall.js";
 import { handleKtpDowngrade } from "../transport-typ/ktp-downgrade.js";
 import { handleNotarzteinsatz } from "../transport-typ/notarzt.js";
 import { handleKrankentransport } from "../transport-typ/krankentransport.js";
@@ -30,7 +32,19 @@ export async function handleCallToTransport(
 		return {
 			transportType: Transportart.Verrechenbar,
 			callType: Einsatzart.KTP_Sonstige,
-			billing: await findBillingType(ctx, AbrechnungsContext.KTP),
+			billing: await handle_KTR_SZ(ctx, AbrechnungsContext.KTP),
+		};
+	}
+
+	const currentVehicle = await ctx.prompts.welchesEingesetzteFahrzeug();
+	const alarmType = await ctx.prompts.dispositionsStichwort();
+
+	// Der ITW ist immer arztbesetzt, der ITW-Einsatz zählt trotzdem nicht als Notarzteinsatz
+	if (currentVehicle === t.Fahrzeug.ITW && alarmType === t.Stichwort.RD_ITW) {
+		return {
+			transportType: Transportart.Verrechenbar,
+			callType: Einsatzart.NF_ITW,
+			billing: await findBillingType(ctx, AbrechnungsContext.NF_ITW),
 		};
 	}
 
@@ -47,9 +61,6 @@ export async function handleCallToTransport(
 	if (doctorInvolvement) {
 		return await handleNotarzteinsatz(ctx);
 	}
-
-	const currentVehicle = await ctx.prompts.welchesEingesetzteFahrzeug();
-	const alarmType = await ctx.prompts.dispositionsStichwort();
 
 	switch (currentVehicle) {
 		case t.Fahrzeug.KTW:
@@ -76,15 +87,8 @@ export async function handleCallToTransport(
 		case t.Fahrzeug.NEF:
 		case t.Fahrzeug.VEF:
 		case t.Fahrzeug.NAW:
-			break;
 		case t.Fahrzeug.ITW:
-			if (alarmType === t.Stichwort.RD_ITW) {
-				return {
-					transportType: Transportart.Verrechenbar,
-					callType: Einsatzart.NF_ITW,
-					billing: await findBillingType(ctx, AbrechnungsContext.NF),
-				};
-			}
+			break;
 	}
 
 	const perceptionAsEmergency = await ctx.prompts.wahrnehmungAlsNotfall();
@@ -94,22 +98,19 @@ export async function handleCallToTransport(
 	}
 
 	if (currentVehicle === t.Fahrzeug.KTW && perceptionAsEmergency) {
-		await ctx.messages.ktpNotfallHerabstufung();
-
-		return {
-			transportType: Transportart.Verrechenbar,
-			callType: Einsatzart.KTP_Notfall,
-			billing: await findBillingType(ctx, AbrechnungsContext.KTP),
-		};
+		return await handleKtpNotfall(ctx);
 	}
 
 	if (alarmType > t.Stichwort.RD_KTP && !perceptionAsEmergency) {
 		return await handleKtpDowngrade(ctx);
 	}
 
-	if (currentVehicle === t.Fahrzeug.RTW) {
-		return await handleRtwNotfall(ctx);
+	switch (currentVehicle) {
+		case t.Fahrzeug.RTW:
+		case t.Fahrzeug.NAW:
+		case t.Fahrzeug.ITW:
+			return await handleRtwNotfall(ctx);
+		default:
+			throw new Error("Unreachable!");
 	}
-
-	throw new Error("Unreachable!");
 }

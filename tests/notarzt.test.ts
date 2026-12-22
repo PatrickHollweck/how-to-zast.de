@@ -6,10 +6,8 @@ import { Einsatzart } from "../source/core/logic/einsatzarten.js";
 import {
 	BG_FALL,
 	benannt,
-	erwarteMeldung,
 	KEIN_BG_FALL,
 	runTest,
-	runTestAbbruch,
 	SELBSTZAHLER,
 	transport,
 	verrechenbar,
@@ -148,69 +146,39 @@ describe.each<{
 		);
 	});
 
-	test("BG unbekannt, Selbstzahler", async () => {
+	test("BG unbekannt = Selbstzahler, ohne Frage nach der Krankenkasse", async () => {
 		await runTest(
 			{
 				...unfall,
 				istBerufsgenossenschaftBekannt: false,
-				istPrivateOderUnbekannteKrankenkasse: true,
 			},
 			verrechenbar(einsatzart, Tarif.NA_SZ, Kostenträger.SZ),
 		);
 	});
-
-	test("BG unbekannt, Krankenkasse = Abbruch", async () => {
-		const lauf = await runTestAbbruch(
-			{
-				...unfall,
-				istBerufsgenossenschaftBekannt: false,
-				istPrivateOderUnbekannteKrankenkasse: false,
-			},
-			"Abrechnung nicht möglich!",
-		);
-
-		await erwarteMeldung(lauf, "keinKostenträgerFehlermeldung");
-	});
 });
 
-const bgKtrSz: {
+const ktrSz: {
 	name: string;
 	antworten: PromptAnswersMap;
 	tarif: Tarif;
 	target: Kostenträger;
 }[] = [
 	{
-		name: "BG",
-		antworten: BG_FALL,
-		tarif: Tarif.NA_KTR_BG,
-		target: Kostenträger.BG,
-	},
-	{
-		name: "BG unbekannt, Krankenkasse",
-		antworten: {
-			istUrsacheBG: true,
-			istBerufsgenossenschaftBekannt: false,
-			istPrivateOderUnbekannteKrankenkasse: false,
-		},
-		tarif: Tarif.NA_KTR_BG,
-		target: Kostenträger.KTR,
-	},
-	{
 		name: "Krankenkasse",
-		antworten: KEIN_BG_FALL,
+		antworten: { istPrivateOderUnbekannteKrankenkasse: false },
 		tarif: Tarif.NA_KTR_BG,
 		target: Kostenträger.KTR,
 	},
 	{
 		name: "Selbstzahler",
-		antworten: SELBSTZAHLER,
+		antworten: { istPrivateOderUnbekannteKrankenkasse: true },
 		tarif: Tarif.NA_SZ,
 		target: Kostenträger.SZ,
 	},
 ];
 
-describe("Sonstiger Unfall = EA 66", () => {
-	test.each(bgKtrSz)("$name", async ({ antworten, tarif, target }) => {
+describe("Sonstiger Unfall = EA 66, ohne BG", () => {
+	test.each(ktrSz)("$name", async ({ antworten, tarif, target }) => {
 		await runTest(
 			{
 				...rtw,
@@ -222,7 +190,7 @@ describe("Sonstiger Unfall = EA 66", () => {
 	});
 });
 
-describe("Sonstiger Notfall = EA 69", () => {
+describe("Sonstiger Notfall = EA 69, ohne BG", () => {
 	const sonstigerNotfall = {
 		...rtw,
 		notfallSzenarioMitNA: t.NotarzteinsatzTyp.SonstigerNofall,
@@ -239,7 +207,7 @@ describe("Sonstiger Notfall = EA 69", () => {
 		);
 	});
 
-	test.each(bgKtrSz)("$name", async ({ antworten, tarif, target }) => {
+	test.each(ktrSz)("$name", async ({ antworten, tarif, target }) => {
 		await runTest(
 			{
 				...sonstigerNotfall,

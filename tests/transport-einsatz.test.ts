@@ -5,6 +5,7 @@ import { Einsatzart } from "../source/core/logic/einsatzarten.js";
 import { handleCallToTransport } from "../source/core/logic/einsatz-typ/transport-einsatz.js";
 
 import {
+	BG_FALL,
 	benannt,
 	erwarteKeineMeldung,
 	erwarteMeldung,
@@ -113,7 +114,6 @@ describe("RD 2 ohne Notarzt wird wie RD 1 behandelt", () => {
 			{
 				...rd2OhneNotarzt(t.Fahrzeug.KTW),
 				wahrnehmungAlsNotfall: true,
-				krankentransportSzenario: t.KrankentransportTyp.KtpZumKh,
 				...KEIN_BG_FALL,
 			},
 			verrechenbar(Einsatzart.KTP_Notfall, Tarif.KTP_KTR_BG, Kostenträger.KTR),
@@ -125,8 +125,6 @@ describe("RD 2 ohne Notarzt wird wie RD 1 behandelt", () => {
 });
 
 describe("KTW als Notfall wahrgenommen = KTP-Notfall (EA 17)", () => {
-	// TODO: Fachlich prüfen! Die Abrechnung fragt beim KTP-Notfall nach dem
-	// Krankentransport-Szenario, um den Kostenträger zu bestimmen.
 	test.each(benannt(t.Stichwort, [t.Stichwort.RD_KTP, t.Stichwort.RD_1]))(
 		"%s",
 		async (_name, stichwort) => {
@@ -135,10 +133,9 @@ describe("KTW als Notfall wahrgenommen = KTP-Notfall (EA 17)", () => {
 					...transport(stichwort, t.Fahrzeug.KTW),
 					warNotarztBeteiligt: false,
 					wahrnehmungAlsNotfall: true,
-					krankentransportSzenario: t.KrankentransportTyp.Verlegung,
-					verlegungInKrankenhausNiedrigerVersorungsstufe: true,
+					...BG_FALL,
 				},
-				verrechenbar(Einsatzart.KTP_Notfall, Tarif.KTP_KHS, Kostenträger.KHS),
+				verrechenbar(Einsatzart.KTP_Notfall, Tarif.KTP_KTR_BG, Kostenträger.BG),
 			);
 
 			await erwarteMeldung(lauf, "ktpNotfallHerabstufung");

@@ -42,19 +42,50 @@ export async function handle_BG_SZ(
 	return null;
 }
 
+/**
+ * Für Schul-, Arbeits- und Wegeunfälle: Zahlt immer die Berufsgenossenschaft.
+ * Ist sie nicht bekannt, bleibt laut ZAST nur die Privatrechnung, auch wenn die Krankenkasse bekannt ist.
+ */
 export async function handle_BG_SZ_forced(
 	ctx: PromptContext,
 	billingContext: AbrechnungsContext,
 ): Promise<BillingInfo> {
-	const isBG = await handle_BG_SZ(ctx, billingContext);
+	await ctx.messages.hinweisEintragungAbrechnungsdatenBG();
 
-	if (isBG) {
-		return isBG;
+	if (await ctx.prompts.istBerufsgenossenschaftBekannt()) {
+		return {
+			tariff: getBerufsgenossenschaftTarif(billingContext),
+			target: Kostenträger.BG,
+		};
 	}
 
-	await ctx.messages.keinKostenträgerFehlermeldung();
+	await ctx.messages.hinweiseUnbekannterKTR();
 
-	throw new Error("Abrechnung nicht möglich!");
+	return {
+		tariff: getSelbstzahlerTarif(billingContext),
+		target: Kostenträger.SZ,
+	};
+}
+
+export async function handle_BG_KTR(
+	ctx: PromptContext,
+	billingContext: AbrechnungsContext,
+): Promise<BillingInfo> {
+	if (await ctx.prompts.istUrsacheBG()) {
+		await ctx.messages.hinweisEintragungAbrechnungsdatenBG();
+
+		if (await ctx.prompts.istBerufsgenossenschaftBekannt()) {
+			return {
+				tariff: getBerufsgenossenschaftTarif(billingContext),
+				target: Kostenträger.BG,
+			};
+		}
+	}
+
+	return {
+		tariff: getKrankenkasseTarif(billingContext),
+		target: Kostenträger.KTR,
+	};
 }
 
 export async function handle_BG_KTR_SZ(
@@ -99,6 +130,7 @@ function getBerufsgenossenschaftTarif(billingContext: AbrechnungsContext) {
 		[AbrechnungsContext.KTP_Herabstufung]: Tarif.KTP_KTR_BG,
 		[AbrechnungsContext.NF]: Tarif.NF_KTR_BG,
 		[AbrechnungsContext.NF_KVB_Verlegungsarzt]: Tarif.NF_VERLEGUNG_KVB_KTR_BG,
+		[AbrechnungsContext.NF_ITW]: Tarif.NF_ITW_KTR_BG,
 		[AbrechnungsContext.NA]: Tarif.NA_KTR_BG,
 	}[billingContext];
 }
@@ -109,6 +141,7 @@ function getSelbstzahlerTarif(billingContext: AbrechnungsContext) {
 		[AbrechnungsContext.KTP_Herabstufung]: Tarif.KTP_SZ,
 		[AbrechnungsContext.NF]: Tarif.NF_SZ,
 		[AbrechnungsContext.NF_KVB_Verlegungsarzt]: Tarif.NF_VERLEGUNG_KVB_SZ,
+		[AbrechnungsContext.NF_ITW]: Tarif.NF_ITW_SZ,
 		[AbrechnungsContext.NA]: Tarif.NA_SZ,
 	}[billingContext];
 }
@@ -119,6 +152,7 @@ function getKrankenhausTarif(billingContext: AbrechnungsContext) {
 		[AbrechnungsContext.KTP_Herabstufung]: Tarif.KTP_KHS,
 		[AbrechnungsContext.NF]: Tarif.NF_KHS,
 		[AbrechnungsContext.NF_KVB_Verlegungsarzt]: Tarif.NF_VERLEGUNG_KVB_KHS,
+		[AbrechnungsContext.NF_ITW]: Tarif.NF_ITW_KHS,
 		[AbrechnungsContext.NA]: Tarif.NA_KHS,
 	}[billingContext];
 }
@@ -129,6 +163,7 @@ function getKrankenkasseTarif(billingContext: AbrechnungsContext) {
 		[AbrechnungsContext.KTP_Herabstufung]: Tarif.KTP_KTR_BG,
 		[AbrechnungsContext.NF]: Tarif.NF_KTR_BG,
 		[AbrechnungsContext.NF_KVB_Verlegungsarzt]: Tarif.NF_VERLEGUNG_KVB_KTR_BG,
+		[AbrechnungsContext.NF_ITW]: Tarif.NF_ITW_KTR_BG,
 		[AbrechnungsContext.NA]: Tarif.NA_KTR_BG,
 	}[billingContext];
 }

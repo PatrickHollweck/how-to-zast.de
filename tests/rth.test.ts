@@ -9,7 +9,6 @@ import {
 	GESETZLICH_VERSICHERT,
 	KEIN_BG_FALL,
 	keinTransport,
-	ohneAntwort,
 	runTest,
 	runTestAbbruch,
 	transport,
@@ -27,14 +26,7 @@ function übergabeLuft(
 	return {
 		...keinTransport(stichwort, fahrzeug),
 		anderesFahrzeugTransportiert: t.ÜbergabeTyp.Luftgebunden,
-		// Wird von der Abrechnung gefragt
-		transportUrsprungOderZielHuLaPla: false,
 	} satisfies PromptAnswersMap;
-}
-
-// Ohne Abrechnung wird nicht nach dem Hubschrauberlandeplatz gefragt
-function übergabeLuftOhneAbrechnung() {
-	return ohneAntwort(übergabeLuft(), "transportUrsprungOderZielHuLaPla");
 }
 
 // Einstieg B: Transport, Notarzt kam mit dem Luftrettungsmittel
@@ -51,7 +43,6 @@ const keinTransportMitRthNotarzt = {
 	warNotarztBeteiligt: true,
 	ablehnungsgrundNotarzt_NurRdAusreichend: false,
 	ablehnungsgrundNotarzt_Auswahl: t.AblehungsgrundNotarzt.Luftrettungsmittel,
-	transportUrsprungOderZielHuLaPla: false,
 } satisfies PromptAnswersMap;
 
 const notarztAbrechnung = {
@@ -203,7 +194,6 @@ describe("Kein bodengebundener Notarzt", () => {
 				{
 					...übergabeLuft(t.Fahrzeug.KTW),
 					...ohneBodenNotarzt(R.Bodengebunden),
-					krankentransportSzenario: t.KrankentransportTyp.KtpZumKh,
 					...KEIN_BG_FALL,
 				},
 				verrechenbar(
@@ -221,12 +211,10 @@ describe("Kein bodengebundener Notarzt", () => {
 					...ohneBodenNotarzt(R.Bodengebunden),
 					verlegungInKrankenhausNiedrigerVersorungsstufe: true,
 				},
-				verrechenbar(Einsatzart.NF_ITW, Tarif.NF_KHS, Kostenträger.KHS),
+				verrechenbar(Einsatzart.NF_ITW, Tarif.NF_ITW_KHS, Kostenträger.KHS),
 			);
 		});
 
-		// Bekannter Fehler: Für arztbesetzte Fahrzeuge ohne Notarzt gibt es
-		// keinen passenden Zweig in `handleCallToTransport`.
 		test.each(
 			benannt(t.Fahrzeug, [t.Fahrzeug.NAW, t.Fahrzeug.ITW]).flatMap(
 				([name, fahrzeug]) =>
@@ -239,13 +227,19 @@ describe("Kein bodengebundener Notarzt", () => {
 							[`${name}, ${stichwortName}`, fahrzeug, stichwort] as const,
 					),
 			),
-		)("%s = Abbruch (Unreachable!)", async (_name, fahrzeug, stichwort) => {
-			await runTestAbbruch(
+		)("%s = Notfalleinsatz wie mit RTW", async (_name, fahrzeug, stichwort) => {
+			await runTest(
 				{
 					...übergabeLuft(fahrzeug, stichwort),
 					...ohneBodenNotarzt(R.Bodengebunden),
+					notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Internistisch,
+					...GESETZLICH_VERSICHERT,
 				},
-				"Unreachable!",
+				verrechenbar(
+					Einsatzart.NF_Internistisch,
+					Tarif.NF_KTR_BG,
+					Kostenträger.KTR,
+				),
 			);
 		});
 	});
@@ -253,7 +247,7 @@ describe("Kein bodengebundener Notarzt", () => {
 	test("Kein Transport, Rettungsdienst hätte ausgereicht = TA 8", async () => {
 		await runTest(
 			{
-				...übergabeLuftOhneAbrechnung(),
+				...übergabeLuft(),
 				...ohneBodenNotarzt(R.KeinTransport),
 				ablehnungsgrundNotarzt_NurRdAusreichend: true,
 			},
@@ -352,7 +346,7 @@ describe("Kein bodengebundener Notarzt", () => {
 				...transportMitRthNotarzt,
 				...ohneBodenNotarzt(R.Luftgebunden),
 				notfallSzenarioOhneNA: t.NotfalleinsatzTyp.SonstigerUnfall,
-				...GESETZLICH_VERSICHERT,
+				...KEIN_BG_FALL,
 			},
 			verrechenbar(
 				Einsatzart.NF_kein_Transport_Unfall,
@@ -366,7 +360,7 @@ describe("Kein bodengebundener Notarzt", () => {
 test("Unbekannter Transport-Typ = Abbruch", async () => {
 	await runTestAbbruch(
 		{
-			...übergabeLuftOhneAbrechnung(),
+			...übergabeLuft(),
 			bodengebundenerNotarzt: false,
 			transportBeiHeliBeteiligung: 99 as t.RthTransportTyp,
 		},

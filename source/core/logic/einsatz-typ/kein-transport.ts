@@ -9,12 +9,18 @@ import { Transportart, Einsatzart } from "../einsatzarten.js";
 import { handleRTH } from "../transport-typ/rth.js";
 import { findBillingType } from "../billing/billing.js";
 import { handleRtwNotfall } from "../transport-typ/notfall.js";
+import { handleKtpNotfall } from "../transport-typ/ktp-notfall.js";
 import { handleKtpDowngrade } from "../transport-typ/ktp-downgrade.js";
 
 export async function handleKeinTransport(
 	ctx: PromptContext,
 ): Promise<ProgramResult> {
 	if (!(await ctx.prompts.wurdePatientAngetroffen())) {
+		return { transportType: Transportart.Leerfahrt };
+	}
+
+	// Am Hubschrauberlandeplatz eines Klinikums ist nur ein Transport abrechenbar
+	if (await ctx.prompts.transportUrsprungOderZielHuLaPla()) {
 		return { transportType: Transportart.Leerfahrt };
 	}
 
@@ -83,6 +89,9 @@ export async function handleKeinTransport(
 }
 
 export async function handleNAV(ctx: PromptContext) {
+	// Eine NAV gibt es nur ohne eigenen Transport
+	ctx.setCached("wurdePatientTransportiert", false);
+
 	await ctx.messages.hinweiseNAV();
 
 	switch (await ctx.prompts.notfallSzenarioMitNA()) {
@@ -111,8 +120,11 @@ export async function handleNAV(ctx: PromptContext) {
 
 export async function handleKeinTransportAlsNotfall(
 	ctx: PromptContext,
-	patientTransported = true,
+	verlegungErlaubt = true,
 ): Promise<ProgramResult> {
+	// Transportiert hat, wenn überhaupt, ein anderes Fahrzeug
+	ctx.setCached("wurdePatientTransportiert", false);
+
 	switch (await ctx.prompts.notfallSzenarioOhneNA()) {
 		case t.NotfalleinsatzTyp.Schulunfall:
 		case t.NotfalleinsatzTyp.Verkehrsunfall:
@@ -128,7 +140,7 @@ export async function handleKeinTransportAlsNotfall(
 		case t.NotfalleinsatzTyp.Verlegung:
 		case t.NotfalleinsatzTyp.Verlegung_VRTW:
 		case t.NotfalleinsatzTyp.NeugeborenenHoldienst:
-			if (!patientTransported) {
+			if (!verlegungErlaubt) {
 				return {
 					error:
 						"**Fehler:** Eine Verlegung ohne Transport gibt es nicht... Dieses Einsatzszenario ist so nicht möglich.",
@@ -167,10 +179,18 @@ export async function handleNotarztAblehnung(
 		case t.AblehungsgrundNotarzt.NichtAusBayern:
 			await ctx.messages.hinweisNotarztHerkunftAngeben();
 
-			return await handleKeinTransportAlsNotfall(
-				ctx,
-				await ctx.prompts.wurdePatientTransportiert(),
-			);
+			if (!(await ctx.prompts.wurdePatientTransportiert())) {
+				return await handleKeinTransportAlsNotfall(ctx, false);
+			}
+
+			// Ein Notarzt, der nicht über die ZAST abrechnet, macht den Transport nicht zum Notarzteinsatz
+			ctx.setCached("warNotarztBeteiligt", false);
+
+			if ((await ctx.prompts.welchesEingesetzteFahrzeug()) === t.Fahrzeug.KTW) {
+				return await handleKtpNotfall(ctx);
+			}
+
+			return await handleRtwNotfall(ctx);
 		case t.AblehungsgrundNotarzt.Luftrettungsmittel:
 			return await handleRTH(ctx);
 		case t.AblehungsgrundNotarzt.NAW_ITW: {

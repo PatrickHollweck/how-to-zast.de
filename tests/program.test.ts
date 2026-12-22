@@ -6,6 +6,7 @@ import { Einsatzart, Transportart } from "../source/core/logic/einsatzarten.js";
 
 import {
 	benannt,
+	KEIN_BG_FALL,
 	meldungen,
 	meldungsTexte,
 	REGELVORHALTUNG,
@@ -257,18 +258,14 @@ describe("ITW-Einsatz", () => {
 		},
 	);
 
-	test("ITW = Notarzteinsatz, Notarzt gilt als beteiligt", async () => {
+	test("ITW = EA 99, ohne Frage nach dem Notarzteinsatz", async () => {
 		await runTest(
 			{
 				...transport(t.Stichwort.RD_ITW, t.Fahrzeug.ITW),
-				notfallSzenarioMitNA: t.NotarzteinsatzTyp.Internistisch,
-				istPrivateOderUnbekannteKrankenkasse: false,
+				verlegungInKrankenhausNiedrigerVersorungsstufe: false,
+				...KEIN_BG_FALL,
 			},
-			verrechenbar(
-				Einsatzart.NA_Internistisch,
-				Tarif.NA_KTR_BG,
-				Kostenträger.KTR,
-			),
+			verrechenbar(Einsatzart.NF_ITW, Tarif.NF_ITW_KTR_BG, Kostenträger.KTR),
 		);
 	});
 });

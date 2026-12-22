@@ -1,7 +1,7 @@
 import * as t from "../source/core/prompts/types.js";
 import { Transportart } from "../source/core/logic/einsatzarten.js";
 
-import { runTest } from "./util.js";
+import { benannt, runTest, transportEinsatz } from "./util.js";
 
 test("Kein Patient angetroffen = EA 9", async () => {
 	await runTest(
@@ -18,6 +18,29 @@ test("Kein Patient angetroffen = EA 9", async () => {
 	);
 });
 
+test.each(
+	benannt(t.Fahrzeug, [
+		t.Fahrzeug.KTW,
+		t.Fahrzeug.RTW,
+		t.Fahrzeug.NAW,
+		t.Fahrzeug.ITW,
+	]),
+)(
+	"Hubschrauberlandeplatz ohne Transport, %s = EA 9",
+	async (_name, fahrzeug) => {
+		// Weder Notarzt noch Übergabe oder Todeszeichen spielen eine Rolle
+		await runTest(
+			{
+				...transportEinsatz(t.Stichwort.RD_2, fahrzeug),
+				wurdePatientTransportiert: false,
+				wurdePatientAngetroffen: true,
+				transportUrsprungOderZielHuLaPla: true,
+			},
+			{ transportType: Transportart.Leerfahrt },
+		);
+	},
+);
+
 test("Kein Transport, sichere Todeszeichen = EA 8", async () => {
 	await runTest(
 		{
@@ -25,6 +48,7 @@ test("Kein Transport, sichere Todeszeichen = EA 8", async () => {
 			vorhaltung: t.Vorhaltung.Regelvorhaltung,
 			wurdePatientTransportiert: false,
 			wurdePatientAngetroffen: true,
+			transportUrsprungOderZielHuLaPla: false,
 			welchesEingesetzteFahrzeug: t.Fahrzeug.RTW,
 			beiEintreffenSichereTodeszeichen: true,
 			einsatzSzenario: t.EinsatzZweck.Transport,
@@ -49,6 +73,7 @@ test("Kein Transport, KTW/RTW, Keine Übergabe, Kein NA  = EA 8", async () => {
 					dispositionsStichwort: callType,
 					wurdePatientTransportiert: false,
 					wurdePatientAngetroffen: true,
+					transportUrsprungOderZielHuLaPla: false,
 					beiEintreffenSichereTodeszeichen: false,
 					welchesEingesetzteFahrzeug: vehicle,
 					// Es is besser trotzdem nach dem Fahrzeug und Stichwort zu fragen um hier NEF usw. nicht zu erlauben!

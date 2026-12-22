@@ -7,6 +7,7 @@ import { handleNotarztAblehnung } from "../source/core/logic/einsatz-typ/kein-tr
 import {
 	benannt,
 	GESETZLICH_VERSICHERT,
+	KEIN_BG_FALL,
 	meldungen,
 	meldungsTexte,
 	runTest,
@@ -78,7 +79,7 @@ describe.each(
 
 // TODO: Fachlich prüfen! Trotz Transport wird eine Einsatzart "kein Transport"
 // (EA 27/28) vergeben, sobald der Notarzt nicht aus Bayern stammt.
-describe("Notarzt nicht aus Bayern, mit Transport", () => {
+describe("Notarzt nicht aus Bayern, mit Transport = Notfalleinsatz", () => {
 	const nichtAusBayern = transportMitNotarzt(
 		t.Fahrzeug.RTW,
 		t.AblehungsgrundNotarzt.NichtAusBayern,
@@ -93,45 +94,49 @@ describe("Notarzt nicht aus Bayern, mit Transport", () => {
 		target: Kostenträger;
 	}>([
 		{
-			name: "Verkehrsunfall = EA 28",
+			name: "Verkehrsunfall = EA 20",
 			typ: t.NotfalleinsatzTyp.Verkehrsunfall,
 			kostenträger: GESETZLICH_VERSICHERT,
-			einsatzart: Einsatzart.NF_kein_Transport_Unfall,
+			einsatzart: Einsatzart.NF_Verkehrsunfall,
 			tarif: Tarif.NF_KTR_BG,
 			target: Kostenträger.KTR,
 		},
 		{
-			name: "Internistisch = EA 27",
+			name: "Internistisch = EA 25",
 			typ: t.NotfalleinsatzTyp.Internistisch,
 			kostenträger: GESETZLICH_VERSICHERT,
-			einsatzart: Einsatzart.NF_kein_Transport_SonstNotfall,
+			einsatzart: Einsatzart.NF_Internistisch,
 			tarif: Tarif.NF_KTR_BG,
 			target: Kostenträger.KTR,
 		},
 		{
-			name: "Verlegung = EA 27",
+			name: "Verlegung = EA 21",
 			typ: t.NotfalleinsatzTyp.Verlegung,
-			kostenträger: { verlegungInKrankenhausNiedrigerVersorungsstufe: true },
-			einsatzart: Einsatzart.NF_kein_Transport_SonstNotfall,
+			kostenträger: {
+				verlegungBegleitungKVB: false,
+				verlegungInKrankenhausNiedrigerVersorungsstufe: true,
+			},
+			einsatzart: Einsatzart.NF_Verlegung,
 			tarif: Tarif.NF_KHS,
 			target: Kostenträger.KHS,
 		},
 		{
-			name: "Verlegung mit V-RTW = EA 27",
+			name: "Verlegung mit V-RTW = EA 24",
 			typ: t.NotfalleinsatzTyp.Verlegung_VRTW,
 			kostenträger: { verlegungInKrankenhausNiedrigerVersorungsstufe: true },
-			einsatzart: Einsatzart.NF_kein_Transport_SonstNotfall,
-			tarif: Tarif.NF_KHS,
+			einsatzart: Einsatzart.NF_Verlegung_VRTW,
+			tarif: Tarif.KTP_KHS,
 			target: Kostenträger.KHS,
 		},
 		{
-			name: "Neugeborenen-Holdienst = EA 27",
+			name: "Neugeborenen-Holdienst = EA 92",
 			typ: t.NotfalleinsatzTyp.NeugeborenenHoldienst,
 			kostenträger: {
+				holdienstBegleitungDurchKlinik: true,
 				holdienstRegion: t.HoldienstTyp.Andere,
 				verlegungInKrankenhausNiedrigerVersorungsstufe: true,
 			},
-			einsatzart: Einsatzart.NF_kein_Transport_SonstNotfall,
+			einsatzart: Einsatzart.NF_Neugeborenen_Holdienst,
 			tarif: Tarif.NF_KHS,
 			target: Kostenträger.KHS,
 		},
@@ -143,6 +148,19 @@ describe("Notarzt nicht aus Bayern, mit Transport", () => {
 
 		expect(meldungsTexte(lauf)).toContainEqual(
 			expect.stringContaining("Notarztstandort"),
+		);
+	});
+
+	test("KTW = KTP-Notfall (EA 17)", async () => {
+		await runTest(
+			{
+				...transportMitNotarzt(
+					t.Fahrzeug.KTW,
+					t.AblehungsgrundNotarzt.NichtAusBayern,
+				),
+				...KEIN_BG_FALL,
+			},
+			verrechenbar(Einsatzart.KTP_Notfall, Tarif.KTP_KTR_BG, Kostenträger.KTR),
 		);
 	});
 });
@@ -202,8 +220,6 @@ describe("Notarzt von NAW oder ITW, eigenes Fahrzeug transportiert nur", () => {
 			{
 				welchesEingesetzteFahrzeug: t.Fahrzeug.ITW,
 				notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Internistisch,
-				transportUrsprungOderZielHuLaPla: false,
-				dispositionsStichwort: t.Stichwort.RD_2,
 				wurdePatientTransportiert: true,
 				...GESETZLICH_VERSICHERT,
 			},

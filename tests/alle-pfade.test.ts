@@ -5,8 +5,6 @@
  */
 import { run } from "../source/core/program.js";
 
-import * as t from "../source/core/prompts/types.js";
-
 import { PromptContext } from "../source/core/context.js";
 import { IOProvider } from "../source/core/io/io-provider.js";
 import { Kostenträger, Tarif } from "../source/core/logic/billing/types.js";
@@ -103,67 +101,106 @@ async function allePfade(): Promise<Pfad[]> {
 	return pfade;
 }
 
-function antwort(pfad: Pfad, frage: FragenName) {
-	return pfad.antworten.find(([name]) => name === frage)?.[1];
-}
-
 function beschreibe(pfad: Pfad) {
 	return pfad.antworten
 		.map(([frage, wert]) => `${frage}=${String(wert)}`)
 		.join(", ");
 }
 
-// Ausnahmen, mit denen ein Pfad absichtlich abbricht
-const ABSICHTLICHE_ABBRÜCHE = [
-	"Abrechnung nicht möglich!",
-	"Einsatz mit diesem Fahrzeug nicht abrechenbar!",
-];
+const { BG, KTR, SZ, KHS } = Kostenträger;
 
-// Bekannter Fehler: Ein NAW oder ITW (außer beim ITW-Einsatz), das den
-// Patienten ohne bodengebundenen Notarzt nach einer Übergabe an ein
-// Luftrettungsmittel selbst transportiert, findet keinen Zweig.
-function istBekannterAbbruch(pfad: Pfad) {
-	return (
-		"abbruch" in pfad.ergebnis &&
-		pfad.ergebnis.abbruch === "Unreachable!" &&
-		[t.Fahrzeug.NAW, t.Fahrzeug.ITW].includes(
-			antwort(pfad, "welchesEingesetzteFahrzeug") as t.Fahrzeug,
-		) &&
-		antwort(pfad, "dispositionsStichwort") !== t.Stichwort.RD_ITW &&
-		antwort(pfad, "bodengebundenerNotarzt") === false &&
-		antwort(pfad, "transportBeiHeliBeteiligung") ===
-			t.RthTransportTyp.Bodengebunden
+/** Erlaubte Tarife einer Einsatzart: "Tarif/Kostenträger" */
+function erlaubt(...paare: [Tarif, Kostenträger[]][]) {
+	return paare.flatMap(([tarif, kostenträger]) =>
+		kostenträger.map((träger) => `${tarif.toString()}/${träger}`),
 	);
 }
 
-// Kostenträger, die zu einem Tarif passen
-const KOSTENTRÄGER_JE_TARIF: Record<Tarif, Kostenträger[]> = {
-	[Tarif.KTP_KTR_BG]: [Kostenträger.KTR, Kostenträger.BG],
-	[Tarif.NF_KTR_BG]: [Kostenträger.KTR, Kostenträger.BG],
-	[Tarif.NA_KTR_BG]: [Kostenträger.KTR, Kostenträger.BG],
-	[Tarif.NF_VERLEGUNG_KVB_KTR_BG]: [Kostenträger.KTR, Kostenträger.BG],
-	[Tarif.NF_ITW_KTR_BG]: [Kostenträger.KTR, Kostenträger.BG],
-	[Tarif.KTP_SZ]: [Kostenträger.SZ],
-	[Tarif.NF_SZ]: [Kostenträger.SZ],
-	[Tarif.NA_SZ]: [Kostenträger.SZ],
-	[Tarif.NF_VERLEGUNG_KVB_SZ]: [Kostenträger.SZ],
-	[Tarif.NF_ITW_SZ]: [Kostenträger.SZ],
-	[Tarif.KTP_KHS]: [Kostenträger.KHS],
-	[Tarif.NF_KHS]: [Kostenträger.KHS],
-	[Tarif.NA_KHS]: [Kostenträger.KHS],
-	[Tarif.NF_VERLEGUNG_KVB_KHS]: [Kostenträger.KHS],
-	[Tarif.NF_ITW_KHS]: [Kostenträger.KHS],
-	// Neugeborenen-Holdienst: ohne BG
-	[Tarif.NF_NEUGEBORENEN_AUGSBURG]: [
-		Kostenträger.KTR,
-		Kostenträger.SZ,
-		Kostenträger.KHS,
+// Krankentransport
+const KTP = erlaubt([Tarif.KTP_KTR_BG, [BG, KTR]], [Tarif.KTP_SZ, [SZ]]);
+const KTP_OHNE_BG = erlaubt([Tarif.KTP_KTR_BG, [KTR]], [Tarif.KTP_SZ, [SZ]]);
+const KTP_KHS = erlaubt([Tarif.KTP_KHS, [KHS]]);
+// Notfall
+const NF = erlaubt([Tarif.NF_KTR_BG, [BG, KTR]], [Tarif.NF_SZ, [SZ]]);
+const NF_OHNE_BG = erlaubt([Tarif.NF_KTR_BG, [KTR]], [Tarif.NF_SZ, [SZ]]);
+const NF_NUR_BG = erlaubt([Tarif.NF_KTR_BG, [BG]], [Tarif.NF_SZ, [SZ]]);
+const NF_KHS = erlaubt([Tarif.NF_KHS, [KHS]]);
+// Notarzt
+const NA = erlaubt([Tarif.NA_KTR_BG, [BG, KTR]], [Tarif.NA_SZ, [SZ]]);
+const NA_OHNE_BG = erlaubt([Tarif.NA_KTR_BG, [KTR]], [Tarif.NA_SZ, [SZ]]);
+const NA_NUR_BG = erlaubt([Tarif.NA_KTR_BG, [BG]], [Tarif.NA_SZ, [SZ]]);
+const NA_KHS = erlaubt([Tarif.NA_KHS, [KHS]]);
+
+// Welche Tarife und Kostenträger die ZAST je Einsatzart zulässt
+const ERLAUBTE_ABRECHNUNG: Record<Einsatzart, string[]> = {
+	[Einsatzart.KTP_zum_KH]: KTP,
+	[Einsatzart.KTP_Verlegung]: [...KTP, ...KTP_KHS],
+	[Einsatzart.KTP_Heimfahrt]: KTP,
+	[Einsatzart.KTP_Ambulanzfahrt]: [
+		...erlaubt([Tarif.KTP_SZ, [SZ]]),
+		...KTP_KHS,
 	],
-	[Tarif.NF_NEUGEBORENEN_LANDSHUT]: [
-		Kostenträger.KTR,
-		Kostenträger.SZ,
-		Kostenträger.KHS,
+	[Einsatzart.KTP_Ambulanzfahrt_genehmigt]: KTP,
+	[Einsatzart.KTP_Dialyse]: [...KTP, ...KTP_KHS],
+	[Einsatzart.KTP_Notfall]: KTP,
+	[Einsatzart.KTP_Ambulanzfahrt_KV211]: erlaubt([Tarif.KTP_KTR_BG, [KHS]]),
+	[Einsatzart.KTP_Sonstige]: [...KTP, ...KTP_KHS],
+	[Einsatzart.KTP_Verlegung_HeimKHS]: erlaubt([Tarif.KTP_KTR_BG, [BG, KTR]]),
+	[Einsatzart.KTP_MedTransport]: KTP_KHS,
+	[Einsatzart.KTP_Transplantat]: KTP_KHS,
+	[Einsatzart.KTP_BG_Unfall]: erlaubt(
+		[Tarif.KTP_KTR_BG, [BG]],
+		[Tarif.KTP_SZ, [SZ]],
+	),
+	[Einsatzart.KTP_Sonstiger_Unfall]: KTP_OHNE_BG,
+	[Einsatzart.KTP_Versorgungsleiden]: KTP_OHNE_BG,
+	[Einsatzart.KTP_Serienfahrt]: KTP,
+
+	[Einsatzart.NF_Verkehrsunfall]: NF_OHNE_BG,
+	[Einsatzart.NF_Verlegung]: [...NF, ...NF_KHS],
+	[Einsatzart.NF_Arbeitsunfall]: NF_NUR_BG,
+	[Einsatzart.NF_Schulunfall]: NF_NUR_BG,
+	[Einsatzart.NF_Verlegung_VRTW]: [...NF, ...KTP_KHS],
+	[Einsatzart.NF_Internistisch]: NF_OHNE_BG,
+	[Einsatzart.NF_Sonstiger_Unfall]: NF_OHNE_BG,
+	[Einsatzart.NF_kein_Transport_SonstNotfall]: NF,
+	[Einsatzart.NF_kein_Transport_Unfall]: NF,
+	[Einsatzart.NF_Sonstiger_Nofall]: [...NF_OHNE_BG, ...NF_KHS],
+	[Einsatzart.NF_Neugeborenen_Holdienst]: [
+		...NF_OHNE_BG,
+		...NF_KHS,
+		...erlaubt(
+			[Tarif.NF_NEUGEBORENEN_AUGSBURG, [KTR, SZ, KHS]],
+			[Tarif.NF_NEUGEBORENEN_LANDSHUT, [KTR, SZ, KHS]],
+		),
 	],
+	[Einsatzart.NF_Verlegung_KVB]: erlaubt(
+		[Tarif.NF_VERLEGUNG_KVB_KTR_BG, [BG, KTR]],
+		[Tarif.NF_VERLEGUNG_KVB_SZ, [SZ]],
+		[Tarif.NF_VERLEGUNG_KVB_KHS, [KHS]],
+	),
+	[Einsatzart.NF_ITW]: erlaubt(
+		[Tarif.NF_ITW_KTR_BG, [BG, KTR]],
+		[Tarif.NF_ITW_SZ, [SZ]],
+		[Tarif.NF_ITW_KHS, [KHS]],
+	),
+
+	[Einsatzart.NA_Verkehrsunfall]: NA_OHNE_BG,
+	[Einsatzart.NA_Verlegung]: [...NA, ...NA_KHS],
+	[Einsatzart.NA_Arbeitsunfall]: NA_NUR_BG,
+	[Einsatzart.NA_Schulunfall]: NA_NUR_BG,
+	[Einsatzart.NA_Internistisch]: NA_OHNE_BG,
+	[Einsatzart.NA_Sonstiger_Unfall]: NA_OHNE_BG,
+	[Einsatzart.NA_kein_Transport_Internistisch]: NA,
+	[Einsatzart.NA_kein_Transport_Unfall]: NA,
+	[Einsatzart.NA_Sonstiger_Notfall]: [...NA_OHNE_BG, ...NA_KHS],
+};
+
+// Fachlich noch offen: Ohne Genehmigung kann eine Ambulanzfahrt derzeit auch mit
+// der Krankenkasse abgerechnet werden. Die Tabelle der ZAST sieht für EA 13 nur
+// Selbstzahler und Krankenhaus vor.
+const OFFENE_ABRECHNUNG: Partial<Record<Einsatzart, string[]>> = {
+	[Einsatzart.KTP_Ambulanzfahrt]: erlaubt([Tarif.KTP_KTR_BG, [KTR]]),
 };
 
 describe("Alle Pfade des Programms", () => {
@@ -182,20 +219,14 @@ describe("Alle Pfade des Programms", () => {
 		expect(pfade.length).toBeGreaterThan(1000);
 	});
 
-	test("Kein Pfad bricht unerwartet ab", () => {
-		const unerwartet = pfade
-			.filter(
-				(pfad) =>
-					"abbruch" in pfad.ergebnis &&
-					!ABSICHTLICHE_ABBRÜCHE.includes(pfad.ergebnis.abbruch) &&
-					!istBekannterAbbruch(pfad),
-			)
-			.map(
-				(pfad) =>
-					`${(pfad.ergebnis as { abbruch: string }).abbruch}: ${beschreibe(pfad)}`,
-			);
+	test("Kein Pfad bricht mit einer Ausnahme ab", () => {
+		const abbrüche = pfade.flatMap((pfad) =>
+			"abbruch" in pfad.ergebnis
+				? [`${pfad.ergebnis.abbruch}: ${beschreibe(pfad)}`]
+				: [],
+		);
 
-		expect(unerwartet).toEqual([]);
+		expect(abbrüche).toEqual([]);
 	});
 
 	test("Keine Frage wird in einem Pfad zweimal gestellt", () => {
@@ -208,6 +239,23 @@ describe("Alle Pfade des Programms", () => {
 			.map(beschreibe);
 
 		expect(doppelt).toEqual([]);
+	});
+
+	test("Am Hubschrauberlandeplatz ist ohne Transport nichts abrechenbar (EA 9)", () => {
+		const ohneTransport = pfade.filter(({ antworten }) => {
+			const antwort = new Map<string, unknown>(antworten);
+
+			return (
+				antwort.get("transportUrsprungOderZielHuLaPla") === true &&
+				antwort.get("wurdePatientTransportiert") !== true
+			);
+		});
+
+		expect(ohneTransport.length).toBeGreaterThan(0);
+
+		for (const { ergebnis } of ohneTransport) {
+			expect(ergebnis).toEqual({ transportType: Transportart.Leerfahrt });
+		}
 	});
 
 	test("Fehlerergebnisse haben einen Text", () => {
@@ -230,19 +278,39 @@ describe("Alle Pfade des Programms", () => {
 		}
 	});
 
-	test("Einsatzart, Tarif und Kostenträger sind gültig und passen zusammen", () => {
-		const einsatzarten = getNumberEnumOptions(Einsatzart);
+	const abrechnungen = () =>
+		new Map(
+			getNumberEnumOptions(Einsatzart).map((einsatzart) => [
+				einsatzart,
+				new Set(
+					ergebnisse().flatMap((e) =>
+						e.transportType === Transportart.Verrechenbar &&
+						e.callType === einsatzart
+							? [`${e.billing.tariff.toString()}/${e.billing.target}`]
+							: [],
+					),
+				),
+			]),
+		);
 
-		for (const ergebnis of ergebnisse()) {
-			if (ergebnis.transportType !== Transportart.Verrechenbar) {
-				continue;
-			}
+	test("Jede Einsatzart hat genau die Tarife und Kostenträger der ZAST-Tabellen", () => {
+		const tatsächlich = Object.fromEntries(
+			[...abrechnungen()].map(([einsatzart, paare]) => [
+				Einsatzart[einsatzart],
+				[...paare].sort(),
+			]),
+		);
+		const erwartet = Object.fromEntries(
+			getNumberEnumOptions(Einsatzart).map((einsatzart) => [
+				Einsatzart[einsatzart],
+				[
+					...ERLAUBTE_ABRECHNUNG[einsatzart],
+					...(OFFENE_ABRECHNUNG[einsatzart] ?? []),
+				].sort(),
+			]),
+		);
 
-			expect(einsatzarten).toContain(ergebnis.callType);
-			expect(KOSTENTRÄGER_JE_TARIF[ergebnis.billing.tariff]).toContain(
-				ergebnis.billing.target,
-			);
-		}
+		expect(tatsächlich).toEqual(erwartet);
 	});
 
 	test("Jede Transportart und jede Einsatzart ist erreichbar", () => {
@@ -261,25 +329,13 @@ describe("Alle Pfade des Programms", () => {
 		);
 	});
 
-	test("Jeder Tarif außer den ITW-Tarifen ist erreichbar", () => {
+	test("Jeder Tarif ist erreichbar", () => {
 		const tarife = new Set(
 			ergebnisse().flatMap((e) =>
 				e.transportType === Transportart.Verrechenbar ? [e.billing.tariff] : [],
 			),
 		);
 
-		// Die ITW-Tarife werden derzeit nirgends vergeben (EA 99 nutzt die
-		// Notfall-Tarife)
-		const nichtVergeben = [
-			Tarif.NF_ITW_KTR_BG,
-			Tarif.NF_ITW_SZ,
-			Tarif.NF_ITW_KHS,
-		];
-
-		expect([...tarife].sort()).toEqual(
-			getNumberEnumOptions(Tarif)
-				.filter((tarif) => !nichtVergeben.includes(tarif))
-				.sort(),
-		);
+		expect([...tarife].sort()).toEqual(getNumberEnumOptions(Tarif).sort());
 	});
 });

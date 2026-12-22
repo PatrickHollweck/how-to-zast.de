@@ -20,4 +20,12 @@ const io = new IOProvider(
 
 const ctx = new PromptContext(io);
 
-await run(ctx);
+try {
+	await run(ctx);
+} catch (error) {
+	// Abbruch mit Strg+C ist kein Fehler
+	if (!(error instanceof Error) || error.name !== "ExitPromptError") {
+		console.error(error);
+		process.exitCode = 1;
+	}
+}
