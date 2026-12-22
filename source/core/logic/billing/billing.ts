@@ -6,6 +6,7 @@ import type { PromptContext } from "../../context.js";
 import { AbrechnungsContext, Kostenträger, Tarif } from "./types.js";
 
 import {
+	handle_BG_KTR,
 	handle_KTR_SZ,
 	handle_BG_KTR_SZ,
 	handle_BG_SZ_forced,
@@ -16,10 +17,6 @@ export async function findBillingType(
 	ctx: PromptContext,
 	billingContext: AbrechnungsContext,
 ): Promise<BillingInfo> {
-	if (await ctx.prompts.transportUrsprungOderZielHuLaPla()) {
-		return await handle_KTR_SZ(ctx, AbrechnungsContext.KTP);
-	}
-
 	switch (billingContext) {
 		case AbrechnungsContext.KTP:
 			return await handleKrankentransport(ctx);
@@ -32,42 +29,40 @@ export async function findBillingType(
 				ctx,
 				AbrechnungsContext.NF_KVB_Verlegungsarzt,
 			);
+		case AbrechnungsContext.NF_ITW:
+			return await handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NF_ITW);
 		case AbrechnungsContext.NA:
 			return await handleDoctorCall(ctx);
 	}
 }
 
 async function handleNotfall(ctx: PromptContext): Promise<BillingInfo> {
-	const currentVehicle = await ctx.prompts.welchesEingesetzteFahrzeug();
-
-	if (
-		currentVehicle === t.Fahrzeug.KTW &&
-		(await ctx.prompts.anderesFahrzeugTransportiert()) ===
-			t.ÜbergabeTyp.Luftgebunden
-	) {
-		await ctx.messages.einsatzNichtVerrechenbarAlsKTW();
-
-		throw new Error("Einsatz mit diesem Fahrzeug nicht abrechenbar!");
-	}
-
-	if (
-		(await ctx.prompts.dispositionsStichwort()) === t.Stichwort.RD_ITW &&
-		currentVehicle === t.Fahrzeug.ITW
-	) {
-		return handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NF);
-	}
+	const szenario = await ctx.prompts.notfallSzenarioOhneNA();
 
 	if (!(await ctx.prompts.wurdePatientTransportiert())) {
+		if (
+			szenario === t.NotfalleinsatzTyp.Schulunfall ||
+			szenario === t.NotfalleinsatzTyp.ArbeitsOderWegeUnfall
+		) {
+			ctx.setCached("istUrsacheBG", true);
+		}
+
 		return handle_BG_KTR_SZ(ctx, AbrechnungsContext.NF);
 	}
 
-	switch (await ctx.prompts.notfallSzenarioOhneNA()) {
+	switch (szenario) {
 		case t.NotfalleinsatzTyp.Verkehrsunfall:
 		case t.NotfalleinsatzTyp.Internistisch:
 		case t.NotfalleinsatzTyp.SonstigerUnfall:
 			return handle_KTR_SZ(ctx, AbrechnungsContext.NF);
-		case t.NotfalleinsatzTyp.Verlegung_VRTW:
-			return handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NF);
+		case t.NotfalleinsatzTyp.Verlegung_VRTW: {
+			const billing = await handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NF);
+
+			// Zahlt das Krankenhaus, gilt für VRTW-Verlegungen der Krankentransport-Tarif
+			return billing.target === Kostenträger.KHS
+				? { ...billing, tariff: Tarif.KTP_KHS }
+				: billing;
+		}
 		case t.NotfalleinsatzTyp.Verlegung:
 			return handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NF);
 		case t.NotfalleinsatzTyp.Schulunfall:
@@ -109,7 +104,7 @@ async function handleKrankentransport(
 		case t.KrankentransportTyp.Verlegung:
 			return await handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.KTP);
 		case t.KrankentransportTyp.VerlegungInHeimkrankenhaus:
-			return await handle_BG_SZ_forced(ctx, AbrechnungsContext.KTP);
+			return await handle_BG_KTR(ctx, AbrechnungsContext.KTP);
 		case t.KrankentransportTyp.Heimfahrt:
 			return await handle_BG_KTR_SZ(ctx, AbrechnungsContext.KTP);
 		case t.KrankentransportTyp.HeimfahrtWohnungswechel:
@@ -122,13 +117,16 @@ async function handleKrankentransport(
 				tariff: Tarif.KTP_KHS,
 				target: Kostenträger.KHS,
 			};
-		case t.KrankentransportTyp.AmbulanzfahrtGenehmigt:
 		case t.KrankentransportTyp.AmbulanzfahrtBraunauSimbach:
+			return {
+				tariff: Tarif.KTP_KTR_BG,
+				target: Kostenträger.KHS,
+			};
+		case t.KrankentransportTyp.AmbulanzfahrtGenehmigt:
 		case t.KrankentransportTyp.AmbulanzfahrtNichtGenehmigt_KHS:
 		case t.KrankentransportTyp.AmbulanzfahrtNichtGenehmigt_Ambulanz:
 		case t.KrankentransportTyp.Dialyse:
-			// TODO: Dialyse während KHS aufenthalt -> KTR KHS
-			return handle_KTR_SZ(ctx, AbrechnungsContext.KTP);
+			return handle_BG_KTR_SZ(ctx, AbrechnungsContext.KTP);
 		case t.KrankentransportTyp.Sonstiger:
 			return handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.KTP);
 		case t.KrankentransportTyp.TransportMedGerät:
@@ -153,15 +151,14 @@ async function handleKrankentransport(
 async function handleKTPHerabstufung(ctx: PromptContext): Promise<BillingInfo> {
 	switch (await ctx.prompts.herabstufungGrundKTP()) {
 		case t.NotfallTyp_Downgrade.ArbeitsOderWegeOderSchulUnfall:
-			ctx.setCached("istUrsacheBG", true);
-			return await handle_BG_KTR_SZ(ctx, AbrechnungsContext.KTP_Herabstufung);
-
-		case t.NotfallTyp_Downgrade.SonstigerEinsatz:
-			ctx.setCached("istUrsacheBG", false);
-			return await handle_BG_KTR_SZ(
+			return await handle_BG_SZ_forced(
 				ctx,
 				AbrechnungsContext.KTP_Herabstufung,
 			);
+
+		case t.NotfallTyp_Downgrade.SonstigerEinsatz:
+			ctx.setCached("istUrsacheBG", false);
+			return await handle_BG_KTR_SZ(ctx, AbrechnungsContext.KTP_Herabstufung);
 
 		case t.NotfallTyp_Downgrade.Verlegung:
 			return handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.KTP_Herabstufung);
@@ -184,12 +181,14 @@ async function handleDoctorCall(ctx: PromptContext): Promise<BillingInfo> {
 			return await handle_KHS_KTR_BG_SZ(ctx, AbrechnungsContext.NA);
 		case t.NotarzteinsatzTyp.Schulunfall:
 		case t.NotarzteinsatzTyp.ArbeitsOderWegeUnfall:
-			ctx.setCached("istUrsacheBG", true);
 			return await handle_BG_SZ_forced(ctx, AbrechnungsContext.NA);
 
 		case t.NotarzteinsatzTyp.SonstigerNofall:
 		case t.NotarzteinsatzTyp.SonstigerUnfall:
-			return await handle_BG_KTR_SZ(ctx, AbrechnungsContext.NA);
+			// Die Berufsgenossenschaft ist hier nur ohne Transport (NAV) vorgesehen
+			return (await ctx.prompts.wurdePatientTransportiert())
+				? await handle_KTR_SZ(ctx, AbrechnungsContext.NA)
+				: await handle_BG_KTR_SZ(ctx, AbrechnungsContext.NA);
 
 		case t.NotarzteinsatzTyp.Internistisch:
 		case t.NotarzteinsatzTyp.Verkehrsunfall:
@@ -199,4 +198,3 @@ async function handleDoctorCall(ctx: PromptContext): Promise<BillingInfo> {
 			throw new Error("Unbekannter Notfalltyp");
 	}
 }
-

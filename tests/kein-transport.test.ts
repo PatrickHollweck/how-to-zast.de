@@ -11,7 +11,6 @@ import {
 	keinTransport,
 	meldungen,
 	meldungsTexte,
-	ohneAntwort,
 	runTest,
 	transportEinsatz,
 	verrechenbar,
@@ -53,7 +52,6 @@ describe("Übergabe an ein anderes Landrettungsmittel", () => {
 					...keinTransport(t.Stichwort.RD_1, fahrzeug),
 					anderesFahrzeugTransportiert: t.ÜbergabeTyp.Bodengebunden,
 					notfallSzenarioMitNA: t.NotarzteinsatzTyp.Internistisch,
-					transportUrsprungOderZielHuLaPla: false,
 					...GESETZLICH_VERSICHERT,
 				},
 				verrechenbar(
@@ -149,7 +147,6 @@ describe("Notarztversorgung ohne Transport (NAV)", () => {
 	const nav = {
 		...mitNotarzt,
 		ablehnungsgrundNotarzt_Auswahl: t.AblehungsgrundNotarzt.KeinGrund,
-		transportUrsprungOderZielHuLaPla: false,
 	} satisfies PromptAnswersMap;
 
 	test.each<{
@@ -226,7 +223,7 @@ describe("Notarztversorgung ohne Transport (NAV)", () => {
 	test("Verlegung ohne Transport = Fehler", async () => {
 		await runTest(
 			{
-				...ohneAntwort(nav, "transportUrsprungOderZielHuLaPla"),
+				...nav,
 				notfallSzenarioMitNA: t.NotarzteinsatzTyp.Verlegung,
 			},
 			{ error: meldungen.VERLEGUNG_OHNE_TRANSPORT },
@@ -240,22 +237,14 @@ describe("Notarzt nicht aus Bayern, kein Transport", () => {
 		ablehnungsgrundNotarzt_Auswahl: t.AblehungsgrundNotarzt.NichtAusBayern,
 	} satisfies PromptAnswersMap;
 
-	// Ohne Transport entscheidet nur die Versicherung über den Kostenträger
-	const abrechnungNotfall = {
-		transportUrsprungOderZielHuLaPla: false,
-		...KEIN_BG_FALL,
-	} satisfies PromptAnswersMap;
-
 	test.each(
 		benannt(t.NotfalleinsatzTyp, [
 			t.NotfalleinsatzTyp.Verkehrsunfall,
-			t.NotfalleinsatzTyp.ArbeitsOderWegeUnfall,
-			t.NotfalleinsatzTyp.Schulunfall,
 			t.NotfalleinsatzTyp.SonstigerUnfall,
 		]),
 	)("%s = EA 28", async (_name, typ) => {
 		const lauf = await runTest(
-			{ ...nichtAusBayern, notfallSzenarioOhneNA: typ, ...abrechnungNotfall },
+			{ ...nichtAusBayern, notfallSzenarioOhneNA: typ, ...KEIN_BG_FALL },
 			verrechenbar(
 				Einsatzart.NF_kein_Transport_Unfall,
 				Tarif.NF_KTR_BG,
@@ -270,12 +259,32 @@ describe("Notarzt nicht aus Bayern, kein Transport", () => {
 
 	test.each(
 		benannt(t.NotfalleinsatzTyp, [
+			t.NotfalleinsatzTyp.ArbeitsOderWegeUnfall,
+			t.NotfalleinsatzTyp.Schulunfall,
+		]),
+	)("%s = EA 28, Ursache BG steht fest", async (_name, typ) => {
+		await runTest(
+			{
+				...nichtAusBayern,
+				notfallSzenarioOhneNA: typ,
+				istBerufsgenossenschaftBekannt: true,
+			},
+			verrechenbar(
+				Einsatzart.NF_kein_Transport_Unfall,
+				Tarif.NF_KTR_BG,
+				Kostenträger.BG,
+			),
+		);
+	});
+
+	test.each(
+		benannt(t.NotfalleinsatzTyp, [
 			t.NotfalleinsatzTyp.Internistisch,
 			t.NotfalleinsatzTyp.SonstigerNofall,
 		]),
 	)("%s = EA 27", async (_name, typ) => {
 		await runTest(
-			{ ...nichtAusBayern, notfallSzenarioOhneNA: typ, ...abrechnungNotfall },
+			{ ...nichtAusBayern, notfallSzenarioOhneNA: typ, ...KEIN_BG_FALL },
 			verrechenbar(
 				Einsatzart.NF_kein_Transport_SonstNotfall,
 				Tarif.NF_KTR_BG,

@@ -69,7 +69,7 @@ Weitere Helfer in `tests/util.ts`:
 - Option `start` steigt direkt in eine Logikfunktion ein, `nichtAngeboteneAntwortenErlauben` lässt Antworten zu, die die Frage nicht anbietet (sonst schlägt der Test fehl). So lassen sich Zweige testen, die die Oberfläche nicht erreicht.
 - `ablehnungsgrundNotarzt` ist eine zusammengesetzte Frage: Tests beantworten `ablehnungsgrundNotarzt_Auswahl` (und ohne Transport `ablehnungsgrundNotarzt_NurRdAusreichend`).
 
-`tests/alle-pfade.test.ts` geht jeden Pfad durch, den die Oberfläche anbietet, und prüft allgemeine Eigenschaften (keine unerwarteten Ausnahmen, keine doppelte Frage, Tarif passt zum Kostenträger, jede Einsatzart erreichbar). Bekannte Lücken sind dort ausdrücklich ausgenommen.
+`tests/alle-pfade.test.ts` geht jeden Pfad durch, den die Oberfläche anbietet, und prüft allgemeine Eigenschaften (keine Ausnahmen, keine doppelte Frage, jede Einsatzart erreichbar). `ERLAUBTE_ABRECHNUNG` hält dort fest, welche Tarife und Kostenträger die ZAST je Einsatzart zulässt; jede davon muss erreichbar sein und keine andere darf vorkommen. Fachlich offene Abweichungen stehen in `OFFENE_ABRECHNUNG`.
 
 ## TypeScript
 

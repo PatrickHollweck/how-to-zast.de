@@ -69,28 +69,9 @@ describe("Arbeits-, Wege- oder Schulunfall = EA 94, Ursache BG steht fest", () =
 		);
 	});
 
-	test("BG unbekannt, Krankenkasse", async () => {
+	test("BG unbekannt = Selbstzahler, ohne Frage nach der Krankenkasse", async () => {
 		await runTest(
-			{
-				...unfall,
-				istBerufsgenossenschaftBekannt: false,
-				istPrivateOderUnbekannteKrankenkasse: false,
-			},
-			verrechenbar(
-				Einsatzart.KTP_BG_Unfall,
-				Tarif.KTP_KTR_BG,
-				Kostenträger.KTR,
-			),
-		);
-	});
-
-	test("BG unbekannt, Selbstzahler", async () => {
-		await runTest(
-			{
-				...unfall,
-				istBerufsgenossenschaftBekannt: false,
-				istPrivateOderUnbekannteKrankenkasse: true,
-			},
+			{ ...unfall, istBerufsgenossenschaftBekannt: false },
 			verrechenbar(Einsatzart.KTP_BG_Unfall, Tarif.KTP_SZ, Kostenträger.SZ),
 		);
 	});

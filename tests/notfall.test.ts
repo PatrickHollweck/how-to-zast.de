@@ -10,7 +10,6 @@ import {
 	GESETZLICH_VERSICHERT,
 	KEIN_BG_FALL,
 	runTest,
-	runTestAbbruch,
 	SELBSTZAHLER,
 	transport,
 	verrechenbar,
@@ -119,21 +118,25 @@ describe.each<{
 	name: string;
 	typ: t.NotfalleinsatzTyp;
 	einsatzart: Einsatzart;
+	krankenhausTarif: Tarif;
 	kvb?: boolean;
 }>([
 	{
 		name: "Verlegung = EA 21",
 		typ: t.NotfalleinsatzTyp.Verlegung,
 		einsatzart: Einsatzart.NF_Verlegung,
+		krankenhausTarif: Tarif.NF_KHS,
 		kvb: false,
 	},
 	{
 		name: "Verlegung mit V-RTW = EA 24",
 		typ: t.NotfalleinsatzTyp.Verlegung_VRTW,
 		einsatzart: Einsatzart.NF_Verlegung_VRTW,
+		// Laut ZAST-Tabelle Tarif 80, nicht 91
+		krankenhausTarif: Tarif.KTP_KHS,
 	},
-])("$name", ({ typ, einsatzart, kvb }) => {
-	test.each(khsKtrBgSz(Tarif.NF_KTR_BG, Tarif.NF_SZ, Tarif.NF_KHS))(
+])("$name", ({ typ, einsatzart, krankenhausTarif, kvb }) => {
+	test.each(khsKtrBgSz(Tarif.NF_KTR_BG, Tarif.NF_SZ, krankenhausTarif))(
 		"$name",
 		async ({ antworten, tarif, target }) => {
 			await runTest(
@@ -192,41 +195,20 @@ describe.each<{
 
 	test("BG bekannt", async () => {
 		const lauf = await runTest(
-			{ ...unfall, ...BG_FALL },
+			{ ...unfall, istBerufsgenossenschaftBekannt: true },
 			verrechenbar(einsatzart, Tarif.NF_KTR_BG, Kostenträger.BG),
 		);
 
 		await erwarteMeldung(lauf, "hinweisEintragungAbrechnungsdatenBG");
 	});
 
-	test("BG unbekannt, Selbstzahler", async () => {
+	test("BG unbekannt = Selbstzahler, ohne Frage nach der Krankenkasse", async () => {
 		const lauf = await runTest(
-			{
-				...unfall,
-				istUrsacheBG: true,
-				istBerufsgenossenschaftBekannt: false,
-				istPrivateOderUnbekannteKrankenkasse: true,
-			},
+			{ ...unfall, istBerufsgenossenschaftBekannt: false },
 			verrechenbar(einsatzart, Tarif.NF_SZ, Kostenträger.SZ),
 		);
 
 		await erwarteMeldung(lauf, "hinweiseUnbekannterKTR");
-	});
-
-	test("Keine BG, Selbstzahler", async () => {
-		await runTest(
-			{ ...unfall, ...SELBSTZAHLER },
-			verrechenbar(einsatzart, Tarif.NF_SZ, Kostenträger.SZ),
-		);
-	});
-
-	test("Keine BG, Krankenkasse = Abbruch", async () => {
-		const lauf = await runTestAbbruch(
-			{ ...unfall, ...KEIN_BG_FALL },
-			"Abrechnung nicht möglich!",
-		);
-
-		await erwarteMeldung(lauf, "keinKostenträgerFehlermeldung");
 	});
 });
 

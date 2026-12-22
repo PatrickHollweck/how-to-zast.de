@@ -549,6 +549,13 @@ zurückgebracht. (zumeist: Konsilfahrt).
 		});
 	}
 
+	public istErstdialyseWährendKrankenhausaufenthalt() {
+		return this.ctx.io.in.selectBool(
+			"Wurde die Dialyse erst **während eines laufenden stationären Aufenthalts** notwendig?",
+			"Bei einer Erstdialyse während der stationären Behandlung zahlt das Krankenhaus den Transport. War der Patient schon **vor** dem Aufenthalt dialysepflichtig, zahlt die Krankenkasse bzw. der Patient selbst.",
+		);
+	}
+
 	public liegtKrankentransportGenehmigungVor() {
 		return this.ctx.io.in.selectBool(
 			"Liegt eine Genehmigung der Krankenkasse für den Transport vor?",

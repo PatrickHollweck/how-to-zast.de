@@ -3,6 +3,7 @@ export enum AbrechnungsContext {
 	KTP_Herabstufung,
 	NF,
 	NF_KVB_Verlegungsarzt,
+	NF_ITW,
 	NA,
 }
 

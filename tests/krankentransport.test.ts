@@ -11,7 +11,6 @@ import {
 	KEIN_BG_FALL,
 	meldungen,
 	runTest,
-	runTestAbbruch,
 	SELBSTZAHLER,
 	transport,
 	verrechenbar,
@@ -28,6 +27,9 @@ function krankentransport(typ: t.KrankentransportTyp) {
 		warNotarztBeteiligt: false,
 		wahrnehmungAlsNotfall: false,
 		krankentransportSzenario: typ,
+		...(typ === K.Dialyse
+			? { istErstdialyseWährendKrankenhausaufenthalt: false }
+			: {}),
 	} satisfies PromptAnswersMap;
 }
 
@@ -143,13 +145,13 @@ describe.each<{
 		name: "Ambulanzfahrt genehmigt = EA 15",
 		typ: K.AmbulanzfahrtGenehmigt,
 		einsatzart: Einsatzart.KTP_Ambulanzfahrt_genehmigt,
-		fälle: KTR_SZ,
+		fälle: BG_KTR_SZ,
 	},
 	{
 		name: "Ambulanzfahrt Braunau/Simbach = EA 18",
 		typ: K.AmbulanzfahrtBraunauSimbach,
 		einsatzart: Einsatzart.KTP_Ambulanzfahrt_KV211,
-		fälle: KTR_SZ,
+		fälle: OHNE_FRAGE(Tarif.KTP_KTR_BG, Kostenträger.KHS),
 	},
 	{
 		name: "Transport med. Gerät = EA 91",
@@ -180,6 +182,16 @@ describe.each<{
 	});
 });
 
+test("Erstdialyse während eines Krankenhausaufenthalts = EA 16, Krankenhaus", async () => {
+	await runTest(
+		{
+			...krankentransport(K.Dialyse),
+			istErstdialyseWährendKrankenhausaufenthalt: true,
+		},
+		verrechenbar(Einsatzart.KTP_Dialyse, Tarif.KTP_KHS, Kostenträger.KHS),
+	);
+});
+
 describe("Genehmigung der Krankenkasse liegt vor", () => {
 	const genehmigt = (typ: t.KrankentransportTyp, dak = false) =>
 		({
@@ -198,7 +210,7 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 			name: "Dialyse = EA 16",
 			typ: K.Dialyse,
 			einsatzart: Einsatzart.KTP_Dialyse,
-			fälle: KTR_SZ,
+			fälle: BG_KTR_SZ,
 		},
 		{
 			name: "Sonstiger = EA 19",
@@ -216,13 +228,13 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 			name: "Ambulanzfahrt KHS = EA 15",
 			typ: K.AmbulanzfahrtNichtGenehmigt_KHS,
 			einsatzart: Einsatzart.KTP_Ambulanzfahrt_genehmigt,
-			fälle: KTR_SZ,
+			fälle: BG_KTR_SZ,
 		},
 		{
 			name: "Ambulanzfahrt Ambulanz = EA 15",
 			typ: K.AmbulanzfahrtNichtGenehmigt_Ambulanz,
 			einsatzart: Einsatzart.KTP_Ambulanzfahrt_genehmigt,
-			fälle: KTR_SZ,
+			fälle: BG_KTR_SZ,
 		},
 	])("$name", ({ typ, einsatzart, fälle }) => {
 		test.each(fälle)("$name", async ({ antworten, tarif, target }) => {
@@ -238,7 +250,7 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 
 	test("Dialyse, DAK-versichert = EA 16", async () => {
 		await runTest(
-			{ ...genehmigt(K.Dialyse, true), ...GESETZLICH_VERSICHERT },
+			{ ...genehmigt(K.Dialyse, true), ...KEIN_BG_FALL },
 			verrechenbar(Einsatzart.KTP_Dialyse, Tarif.KTP_KTR_BG, Kostenträger.KTR),
 		);
 	});
@@ -247,7 +259,7 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 		const lauf = await runTest(
 			{
 				...genehmigt(K.AmbulanzfahrtNichtGenehmigt_Ambulanz, true),
-				...GESETZLICH_VERSICHERT,
+				...KEIN_BG_FALL,
 			},
 			verrechenbar(Einsatzart.KTP_Sonstige, Tarif.KTP_KTR_BG, Kostenträger.KTR),
 		);
@@ -258,7 +270,7 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 		);
 	});
 
-	describe("Verlegung in Heimkrankenhaus = EA 90, nur BG oder Selbstzahler", () => {
+	describe("Verlegung in Heimkrankenhaus = EA 90, nur BG oder Krankenkasse", () => {
 		const heimKh = genehmigt(K.VerlegungInHeimkrankenhaus);
 
 		test("BG", async () => {
@@ -272,24 +284,21 @@ describe("Genehmigung der Krankenkasse liegt vor", () => {
 			);
 		});
 
-		test("Selbstzahler", async () => {
+		test.each<[string, PromptAnswersMap]>([
+			["Keine BG", { istUrsacheBG: false }],
+			[
+				"BG unbekannt",
+				{ istUrsacheBG: true, istBerufsgenossenschaftBekannt: false },
+			],
+		])("%s = Krankenkasse", async (_name, antworten) => {
 			await runTest(
-				{ ...heimKh, ...SELBSTZAHLER },
+				{ ...heimKh, ...antworten },
 				verrechenbar(
 					Einsatzart.KTP_Verlegung_HeimKHS,
-					Tarif.KTP_SZ,
-					Kostenträger.SZ,
+					Tarif.KTP_KTR_BG,
+					Kostenträger.KTR,
 				),
 			);
-		});
-
-		test("Krankenkasse = Abbruch", async () => {
-			const lauf = await runTestAbbruch(
-				{ ...heimKh, ...KEIN_BG_FALL },
-				"Abrechnung nicht möglich!",
-			);
-
-			await erwarteMeldung(lauf, "keinKostenträgerFehlermeldung");
 		});
 	});
 });

@@ -23,6 +23,20 @@ export async function handleKrankentransport(
 		};
 	}
 
+	if (
+		ktpType === t.KrankentransportTyp.Dialyse &&
+		(await ctx.prompts.istErstdialyseWährendKrankenhausaufenthalt())
+	) {
+		return {
+			transportType: Transportart.Verrechenbar,
+			callType: Einsatzart.KTP_Dialyse,
+			billing: {
+				tariff: Tarif.KTP_KHS,
+				target: Kostenträger.KHS,
+			},
+		};
+	}
+
 	let callType = {
 		[t.KrankentransportTyp.Dialyse]: Einsatzart.KTP_Dialyse,
 		[t.KrankentransportTyp.KtpZumKh]: Einsatzart.KTP_zum_KH,

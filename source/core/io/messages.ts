@@ -94,12 +94,6 @@ Abrechnung **ausschließlich** als KTP-Notfall, falls kein RTW zur Verfügung st
 		);
 	}
 
-	public async einsatzNichtVerrechenbarAlsKTW() {
-		await this.io.out.error(
-			"Dieser Einsatz kann mit einem KTW nicht abgerechnet werden!",
-		);
-	}
-
 	public async disponierterNotfallNichtSoWahrgenommen() {
 		await this.io.out.warning(
 			`Wird ein als Notfall disponierter Einsatz vor Ort nicht als Notfall wahrgenommen, oder erfüllt nicht die Kriterien für die Abrechnung als Notarzteinsatz, ist eine **herabstufung auf einen Krankentransport verpflichtend!**<hr/>**Eintrag in ZAST-Info Feld: "NOTFALL-ALARMIERUNG" vornehmen**`,
@@ -146,12 +140,6 @@ Abrechnung **ausschließlich** als KTP-Notfall, falls kein RTW zur Verfügung st
 2. Zusätzlich am gleichen Einsatz versorgte Patienten können nur abgerechnet werden, wenn im Regelfall eine erneute Notarztalarmierung über die ILS erfolgt wäre
 3. Bei einem MANV ist die Abrechnungen mit der ZAST GmbH direkt zu klären!
 `);
-	}
-
-	public async keinKostenträgerFehlermeldung() {
-		await this.io.out.error(
-			"Dieser Einsatz kann nur durch die Berufsgenossenschaft oder als Selbstzahler abgerechnet werden. Beides ist aufgrund der Anfgaben nicht möglich. Bitte prüfe deine Antworten!",
-		);
 	}
 
 	public async ktpGenehmigungsnummerEintragen() {

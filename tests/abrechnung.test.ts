@@ -9,6 +9,7 @@ import {
 import { findBillingType } from "../source/core/logic/billing/billing.js";
 
 import {
+	handle_BG_KTR,
 	handle_BG_KTR_SZ,
 	handle_BG_SZ,
 	handle_BG_SZ_forced,
@@ -57,6 +58,13 @@ const TARIFE: [string, AbrechnungsContext, Tarif, Tarif, Tarif][] = [
 		Tarif.NF_VERLEGUNG_KVB_KTR_BG,
 		Tarif.NF_VERLEGUNG_KVB_SZ,
 		Tarif.NF_VERLEGUNG_KVB_KHS,
+	],
+	[
+		"ITW-Einsatz",
+		AbrechnungsContext.NF_ITW,
+		Tarif.NF_ITW_KTR_BG,
+		Tarif.NF_ITW_SZ,
+		Tarif.NF_ITW_KHS,
 	],
 	[
 		"Notarzt",
@@ -126,32 +134,32 @@ describe.each(TARIFE)(
 			});
 		});
 
-		describe("handle_BG_SZ_forced", () => {
-			test("BG bekannt", async () => {
-				const { ergebnis } = await runFunktion(BG_FALL, (ctx) =>
-					handle_BG_SZ_forced(ctx, kontext),
-				);
-
-				expect(ergebnis).toEqual(abrechnung(ktrBg, Kostenträger.BG));
-			});
-
-			test("Selbstzahler", async () => {
-				const { ergebnis } = await runFunktion(SELBSTZAHLER, (ctx) =>
-					handle_BG_SZ_forced(ctx, kontext),
-				);
-
-				expect(ergebnis).toEqual(abrechnung(sz, Kostenträger.SZ));
-			});
-
-			test("Krankenkasse = Abbruch mit Fehlermeldung", async () => {
-				const lauf = await runFunktionAbbruch(
-					KEIN_BG_FALL,
+		test.each<[string, boolean, Tarif, Kostenträger]>([
+			["BG bekannt", true, ktrBg, Kostenträger.BG],
+			["BG unbekannt = Selbstzahler", false, sz, Kostenträger.SZ],
+		])(
+			"handle_BG_SZ_forced: %s, ohne weitere Fragen",
+			async (_fall, bekannt, tarif, target) => {
+				const { ergebnis, lauf } = await runFunktion(
+					{ istBerufsgenossenschaftBekannt: bekannt },
 					(ctx) => handle_BG_SZ_forced(ctx, kontext),
-					"Abrechnung nicht möglich!",
 				);
 
-				await erwarteMeldung(lauf, "keinKostenträgerFehlermeldung");
-			});
+				expect(ergebnis).toEqual(abrechnung(tarif, target));
+				await erwarteMeldung(lauf, "hinweisEintragungAbrechnungsdatenBG");
+			},
+		);
+
+		test.each<[string, PromptAnswersMap, Kostenträger]>([
+			["BG", BG_FALL, Kostenträger.BG],
+			["BG unbekannt = Krankenkasse", BG_UNBEKANNT, Kostenträger.KTR],
+			["Krankenkasse", { istUrsacheBG: false }, Kostenträger.KTR],
+		])("handle_BG_KTR: %s", async (_fall, antworten, target) => {
+			const { ergebnis } = await runFunktion(antworten, (ctx) =>
+				handle_BG_KTR(ctx, kontext),
+			);
+
+			expect(ergebnis).toEqual(abrechnung(ktrBg, target));
 		});
 
 		test.each<[string, PromptAnswersMap, Tarif, Kostenträger]>([
@@ -229,76 +237,33 @@ describe.each(TARIFE)(
 				expect(ergebnis).toEqual(abrechnung(tarif, target));
 			},
 		);
-
-		test.each<[string, boolean, Tarif, Kostenträger]>([
-			["Krankenkasse", false, Tarif.KTP_KTR_BG, Kostenträger.KTR],
-			["Selbstzahler", true, Tarif.KTP_SZ, Kostenträger.SZ],
-		])(
-			"findBillingType: Hubschrauberlandeplatz wird immer als KTP abgerechnet (%s)",
-			async (_fall, privat, tarif, target) => {
-				const { ergebnis } = await runFunktion(
-					{
-						transportUrsprungOderZielHuLaPla: true,
-						istPrivateOderUnbekannteKrankenkasse: privat,
-					},
-					(ctx) => findBillingType(ctx, kontext),
-				);
-
-				expect(ergebnis).toEqual(abrechnung(tarif, target));
-			},
-		);
 	},
 );
 
-describe("findBillingType im Notfall", () => {
-	const notfall = {
-		transportUrsprungOderZielHuLaPla: false,
-	} satisfies PromptAnswersMap;
-
-	test("KTW mit Übergabe an ein Luftrettungsmittel = Abbruch", async () => {
-		const antworten = {
-			...notfall,
-			welchesEingesetzteFahrzeug: t.Fahrzeug.KTW,
-			anderesFahrzeugTransportiert: t.ÜbergabeTyp.Luftgebunden,
-		} satisfies PromptAnswersMap;
-
-		const lauf = await runFunktionAbbruch(
-			antworten,
-			(ctx) => findBillingType(ctx, AbrechnungsContext.NF),
-			"Einsatz mit diesem Fahrzeug nicht abrechenbar!",
-		);
-
-		await erwarteMeldung(lauf, "einsatzNichtVerrechenbarAlsKTW");
-	});
-
+describe("findBillingType im Notfall ohne Transport", () => {
 	test.each(
-		benannt(t.ÜbergabeTyp, [t.ÜbergabeTyp.Keine, t.ÜbergabeTyp.Bodengebunden]),
-	)(
-		"KTW, Übergabe %s, kein Transport = BG/Krankenkasse/Selbstzahler",
-		async (_name, übergabe) => {
-			const { ergebnis } = await runFunktion(
-				{
-					...notfall,
-					welchesEingesetzteFahrzeug: t.Fahrzeug.KTW,
-					anderesFahrzeugTransportiert: übergabe,
-					dispositionsStichwort: t.Stichwort.RD_1,
-					wurdePatientTransportiert: false,
-					...BG_FALL,
-				},
-				(ctx) => findBillingType(ctx, AbrechnungsContext.NF),
-			);
-
-			expect(ergebnis).toEqual(abrechnung(Tarif.NF_KTR_BG, Kostenträger.BG));
-		},
-	);
-
-	test("ITW beim ITW-Einsatz = Krankenhaus/Krankenkasse/BG/Selbstzahler", async () => {
+		benannt(t.NotfalleinsatzTyp, [
+			t.NotfalleinsatzTyp.Schulunfall,
+			t.NotfalleinsatzTyp.ArbeitsOderWegeUnfall,
+		]),
+	)("%s: Ursache BG steht fest", async (_name, szenario) => {
 		const { ergebnis } = await runFunktion(
 			{
-				...notfall,
-				welchesEingesetzteFahrzeug: t.Fahrzeug.ITW,
-				dispositionsStichwort: t.Stichwort.RD_ITW,
-				verlegungInKrankenhausNiedrigerVersorungsstufe: false,
+				notfallSzenarioOhneNA: szenario,
+				wurdePatientTransportiert: false,
+				istBerufsgenossenschaftBekannt: true,
+			},
+			(ctx) => findBillingType(ctx, AbrechnungsContext.NF),
+		);
+
+		expect(ergebnis).toEqual(abrechnung(Tarif.NF_KTR_BG, Kostenträger.BG));
+	});
+
+	test("Verkehrsunfall: BG wird erfragt", async () => {
+		const { ergebnis } = await runFunktion(
+			{
+				notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Verkehrsunfall,
+				wurdePatientTransportiert: false,
 				...BG_FALL,
 			},
 			(ctx) => findBillingType(ctx, AbrechnungsContext.NF),
@@ -311,7 +276,6 @@ describe("findBillingType im Notfall", () => {
 test("findBillingType beim Notarzt: unbekannter Notfalltyp = Abbruch", async () => {
 	await runFunktionAbbruch(
 		{
-			transportUrsprungOderZielHuLaPla: false,
 			notfallSzenarioMitNA: 99 as t.NotarzteinsatzTyp,
 		},
 		(ctx) => findBillingType(ctx, AbrechnungsContext.NA),
