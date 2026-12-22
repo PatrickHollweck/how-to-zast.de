@@ -76,6 +76,7 @@ describe("Übergabe an ein anderes Landrettungsmittel", () => {
 			await runTest(
 				{
 					wurdePatientAngetroffen: true,
+					transportUrsprungOderZielHuLaPla: false,
 					beiEintreffenSichereTodeszeichen: false,
 					anderesFahrzeugTransportiert: t.ÜbergabeTyp.Bodengebunden,
 					welchesEingesetzteFahrzeug: fahrzeug,
@@ -94,6 +95,7 @@ describe("Sichere Todeszeichen", () => {
 				...transportEinsatz(t.Stichwort.RD_2, t.Fahrzeug.RTW),
 				wurdePatientTransportiert: false,
 				wurdePatientAngetroffen: true,
+				transportUrsprungOderZielHuLaPla: false,
 				beiEintreffenSichereTodeszeichen: true,
 			},
 			{ transportType: Transportart.NichtVerrechenbar },

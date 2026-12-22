@@ -241,6 +241,23 @@ describe("Alle Pfade des Programms", () => {
 		expect(doppelt).toEqual([]);
 	});
 
+	test("Am Hubschrauberlandeplatz ist ohne Transport nichts abrechenbar (EA 9)", () => {
+		const ohneTransport = pfade.filter(({ antworten }) => {
+			const antwort = new Map<string, unknown>(antworten);
+
+			return (
+				antwort.get("transportUrsprungOderZielHuLaPla") === true &&
+				antwort.get("wurdePatientTransportiert") !== true
+			);
+		});
+
+		expect(ohneTransport.length).toBeGreaterThan(0);
+
+		for (const { ergebnis } of ohneTransport) {
+			expect(ergebnis).toEqual({ transportType: Transportart.Leerfahrt });
+		}
+	});
+
 	test("Fehlerergebnisse haben einen Text", () => {
 		for (const { ergebnis } of pfade) {
 			if ("error" in ergebnis) {

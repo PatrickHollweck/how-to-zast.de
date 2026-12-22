@@ -92,7 +92,7 @@ export class Prompts {
 	public transportUrsprungOderZielHuLaPla() {
 		return this.ctx.io.in.selectBool(
 			"Ist der Einsatz- oder Zielort ein Hubschrauberlandeplatz?",
-			"**Hier geht es ausschließlich um einen festen Hubschrauberlandeplatz eines Klinikums!** Transport von Hubschrauberlandeplatz in Einrichtung **oder** von Einrichtung zum Hubschrauberlandeplatz, dann Übernahme durch RTH / ITH",
+			"**Hier geht es ausschließlich um einen festen Hubschrauberlandeplatz eines Klinikums!** Transport von Hubschrauberlandeplatz in Einrichtung **oder** von Einrichtung zum Hubschrauberlandeplatz, dann Übernahme durch RTH / ITH. Auch mit Ja beantworten, wenn du an einem solchen Landeplatz im Einsatz warst, aber niemanden transportiert hast.",
 		);
 	}
 

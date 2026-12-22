@@ -52,6 +52,7 @@ test("Arzt-Zubringer mit NAW, ITW = NAV", async () => {
 				einsatzSzenario: t.EinsatzZweck.ArztZubringer,
 				welchesEingesetzteFahrzeug: vehicle,
 				wurdePatientAngetroffen: true,
+				transportUrsprungOderZielHuLaPla: false,
 				beiEintreffenSichereTodeszeichen: false,
 				anderesFahrzeugTransportiert: t.ÜbergabeTyp.Keine,
 				notfallSzenarioMitNA: t.NotarzteinsatzTyp.Internistisch,

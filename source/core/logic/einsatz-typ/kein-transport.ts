@@ -19,6 +19,11 @@ export async function handleKeinTransport(
 		return { transportType: Transportart.Leerfahrt };
 	}
 
+	// Am Hubschrauberlandeplatz eines Klinikums ist nur ein Transport abrechenbar
+	if (await ctx.prompts.transportUrsprungOderZielHuLaPla()) {
+		return { transportType: Transportart.Leerfahrt };
+	}
+
 	if (await ctx.prompts.beiEintreffenSichereTodeszeichen()) {
 		await ctx.messages.beiEintreffenSichereTodeszeichen();
 

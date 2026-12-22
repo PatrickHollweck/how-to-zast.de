@@ -211,12 +211,13 @@ export function transport(stichwort: t.Stichwort, fahrzeug: t.Fahrzeug) {
 }
 
 // Antworten eines Transporteinsatzes ohne Transport, bei dem ein lebender
-// Patient angetroffen wurde
+// Patient angetroffen wurde und kein Hubschrauberlandeplatz beteiligt war
 export function keinTransport(stichwort: t.Stichwort, fahrzeug: t.Fahrzeug) {
 	return {
 		...transportEinsatz(stichwort, fahrzeug),
 		wurdePatientTransportiert: false,
 		wurdePatientAngetroffen: true,
+		transportUrsprungOderZielHuLaPla: false,
 		beiEintreffenSichereTodeszeichen: false,
 	} satisfies PromptAnswersMap;
 }

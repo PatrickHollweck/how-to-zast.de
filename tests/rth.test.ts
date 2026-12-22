@@ -29,11 +29,6 @@ function übergabeLuft(
 	} satisfies PromptAnswersMap;
 }
 
-// Wird nur bei einem eigenen Transport gefragt
-const KEIN_HULAPLA = {
-	transportUrsprungOderZielHuLaPla: false,
-} satisfies PromptAnswersMap;
-
 // Einstieg B: Transport, Notarzt kam mit dem Luftrettungsmittel
 const transportMitRthNotarzt = {
 	...transport(t.Stichwort.RD_2, t.Fahrzeug.RTW),
@@ -101,7 +96,6 @@ describe("Bodengebundener Notarzt beteiligt", () => {
 		await runTest(
 			{
 				...übergabeLuft(),
-				...KEIN_HULAPLA,
 				...mitBodenNotarzt(R.Luftgebunden),
 				...notarztAbrechnung,
 			},
@@ -163,7 +157,6 @@ describe("Kein bodengebundener Notarzt", () => {
 			const lauf = await runTest(
 				{
 					...übergabeLuft(),
-					...KEIN_HULAPLA,
 					...ohneBodenNotarzt(R.Bodengebunden),
 					notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Internistisch,
 					...GESETZLICH_VERSICHERT,
@@ -182,7 +175,6 @@ describe("Kein bodengebundener Notarzt", () => {
 			const lauf = await runTest(
 				{
 					...übergabeLuft(t.Fahrzeug.RTW, t.Stichwort.RD_2),
-					...KEIN_HULAPLA,
 					...ohneBodenNotarzt(R.Bodengebunden),
 					notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Internistisch,
 					...GESETZLICH_VERSICHERT,
@@ -201,7 +193,6 @@ describe("Kein bodengebundener Notarzt", () => {
 			await runTest(
 				{
 					...übergabeLuft(t.Fahrzeug.KTW),
-					...KEIN_HULAPLA,
 					...ohneBodenNotarzt(R.Bodengebunden),
 					...KEIN_BG_FALL,
 				},
@@ -217,7 +208,6 @@ describe("Kein bodengebundener Notarzt", () => {
 			await runTest(
 				{
 					...übergabeLuft(t.Fahrzeug.ITW, t.Stichwort.RD_ITW),
-					...KEIN_HULAPLA,
 					...ohneBodenNotarzt(R.Bodengebunden),
 					verlegungInKrankenhausNiedrigerVersorungsstufe: true,
 				},
@@ -241,7 +231,6 @@ describe("Kein bodengebundener Notarzt", () => {
 			await runTest(
 				{
 					...übergabeLuft(fahrzeug, stichwort),
-					...KEIN_HULAPLA,
 					...ohneBodenNotarzt(R.Bodengebunden),
 					notfallSzenarioOhneNA: t.NotfalleinsatzTyp.Internistisch,
 					...GESETZLICH_VERSICHERT,
