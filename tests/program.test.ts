@@ -297,7 +297,7 @@ test("Unbekanntes Einsatzszenario = Fehler", async () => {
 			...REGELVORHALTUNG,
 			dispositionsStichwort: t.Stichwort.RD_1,
 			welchesEingesetzteFahrzeug: t.Fahrzeug.RTW,
-			einsatzSzenario: 99 as t.EinsatzZweck,
+			einsatzSzenario: 99 as unknown as t.EinsatzZweck,
 		},
 		{ error: "Unbekanntes Einsatzszenario!" },
 		{ nichtAngeboteneAntwortenErlauben: true },

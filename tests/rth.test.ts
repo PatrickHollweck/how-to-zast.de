@@ -362,7 +362,7 @@ test("Unbekannter Transport-Typ = Abbruch", async () => {
 		{
 			...übergabeLuft(),
 			bodengebundenerNotarzt: false,
-			transportBeiHeliBeteiligung: 99 as t.RthTransportTyp,
+			transportBeiHeliBeteiligung: 99 as unknown as t.RthTransportTyp,
 		},
 		"Unbekannter Transport-Typ!",
 		{ nichtAngeboteneAntwortenErlauben: true },
