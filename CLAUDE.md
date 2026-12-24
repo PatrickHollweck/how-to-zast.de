@@ -17,13 +17,13 @@ dx npm run build:prod         # Produktions-Build nach dist/
 dx npm run start:test         # alle Jest-Tests
 dx npm run start:test -- tests/transport.test.ts          # eine Testdatei
 dx npm run start:test -- tests/transport.test.ts -t "EA 9" # ein Test nach Name
-dx npm run lint               # ESLint (strictTypeChecked)
+dx npm run lint               # oxlint mit Typinformationen (.oxlintrc.json)
 dx npx tsc                    # Typprüfung
 dx npm run codecheck          # format + lint + tsc + Tests
 ```
 
 - Tests immer über `start:test` starten, nicht direkt mit `npx jest`: Das Skript setzt `--experimental-vm-modules` für ESM.
-- `lint:fix` ruft nur `eslint .` ohne `--fix` auf.
+- TypeScript 7 bringt keine JavaScript-API mehr mit, auf der typescript-eslint aufbaut. Deshalb lintet oxlint mit `oxlint-tsgolint`; `.oxlintrc.json` bildet die Regelsätze `strictTypeChecked` und `stylisticTypeChecked` nach.
 - Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus, also auch `prettier --write .`. Der Hook läuft auf dem Host.
 - Für den Web-Dev-Server ist in `.devcontainer/devcontainer.json` noch kein `appPort` eingetragen. Parcel nutzt standardmäßig Port 1234 und muss im Container mit `--host 0.0.0.0` laufen.
 - Die `Dockerfile` baut mit `build:prod` und liefert `dist/` über nginx aus.

@@ -173,7 +173,7 @@ export async function handleKrankentransport(
 						};
 					}
 
-				// eslint-disable-next-line no-fallthrough
+				// oxlint-disable-next-line no-fallthrough
 				case t.KtpKulanzGrund.AlleKrankenkassen:
 					return {
 						transportType: Transportart.Verrechenbar,
