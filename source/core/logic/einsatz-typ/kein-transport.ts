@@ -147,7 +147,7 @@ export async function handleKeinTransportAlsNotfall(
 				};
 			}
 
-		// eslint-disable-next-line no-fallthrough
+		// oxlint-disable-next-line no-fallthrough
 		case t.NotfalleinsatzTyp.Internistisch:
 		case t.NotfalleinsatzTyp.SonstigerNofall: {
 			return {

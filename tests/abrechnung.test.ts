@@ -276,7 +276,7 @@ describe("findBillingType im Notfall ohne Transport", () => {
 test("findBillingType beim Notarzt: unbekannter Notfalltyp = Abbruch", async () => {
 	await runFunktionAbbruch(
 		{
-			notfallSzenarioMitNA: 99 as t.NotarzteinsatzTyp,
+			notfallSzenarioMitNA: 99 as unknown as t.NotarzteinsatzTyp,
 		},
 		(ctx) => findBillingType(ctx, AbrechnungsContext.NA),
 		"Unbekannter Notfalltyp",

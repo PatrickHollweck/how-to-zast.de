@@ -7,5 +7,5 @@
 	"moduleNameMapper": {
 		"^(\\.{1,2}/.*)\\.js$": "$1"
 	},
-	"testPathIgnorePatterns": ["dist", "build-output"]
+	"testPathIgnorePatterns": ["dist", "build-output", "<rootDir>/.claude/"]
 }

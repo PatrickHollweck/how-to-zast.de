@@ -67,7 +67,7 @@ export class PromptContext {
 
 	public getCached<
 		K extends PickAssignableKeys<Prompts, () => Promise<unknown>>,
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+		// oxlint-disable-next-line typescript/no-unnecessary-type-parameters
 		T extends Awaited<ReturnType<this["prompts"][K]>> | null,
 	>(key: K): T {
 		return this.cache.get(key) as T;

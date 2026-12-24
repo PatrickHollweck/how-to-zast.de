@@ -9,3 +9,6 @@ docs/zast
 dist
 build-output
 .parcel-cache
+
+# Worktrees von Claude Code
+.claude/worktrees
