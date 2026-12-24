@@ -256,7 +256,7 @@ export function ohneAntwort(
 ): PromptAnswersMap {
 	return Object.fromEntries(
 		Object.entries(answers).filter(([name]) => name !== frage),
-	) as PromptAnswersMap;
+	);
 }
 
 // Häufige Antworten zur Bestimmung des Kostenträgers
