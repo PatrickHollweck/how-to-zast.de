@@ -53,7 +53,7 @@ export async function handleRTH(ctx: PromptContext): Promise<ProgramResult> {
 				return await handleKeinTransport(ctx);
 			}
 
-		// -- fallthrough..
+		// oxlint-disable-next-line no-fallthrough
 		case t.RthTransportTyp.Luftgebunden:
 			return await handleKeinTransportAlsNotfall(ctx);
 		default:

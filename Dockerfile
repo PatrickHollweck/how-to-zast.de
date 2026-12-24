@@ -8,6 +8,10 @@ RUN npm ci
 
 # Restlichen Source-Code kopieren und bauen
 COPY . .
+
+# Schlaegt ein Test fehl, bricht das Deployment ab und die alte Version bleibt online
+RUN npm run start:test
+
 RUN npm run build:prod
 
 # Stage 2: Auslieferung mit Nginx

@@ -16,8 +16,8 @@
 	"browserslist": "> 0.5%, last 2 versions, not dead",
 	"scripts": {
 		"format": "prettier --write .",
-		"lint": "eslint .",
-		"lint:fix": "eslint .",
+		"lint": "oxlint .",
+		"lint:fix": "oxlint --fix .",
 		"codecheck": "npm run format && npm run lint && tsc && npm run start:test",
 		"build:prod": "parcel build source/targets/web/index.html",
 		"start:web": "parcel source/targets/web/index.html",
@@ -29,11 +29,8 @@
 	"devDependencies": {
 		"@babel/core": "^8.1.9",
 		"@babel/preset-typescript": "^8.1.8",
-		"@eslint/css": "^2.0.1",
-		"@eslint/js": "^10.0.1",
 		"@parcel/transformer-js": "^2.16.1",
 		"@parcel/transformer-sass": "^2.16.4",
-		"@parcel/transformer-typescript-tsc": "^2.16.4",
 		"@popperjs/core": "^2.11.8",
 		"@types/bootstrap": "^5.2.11",
 		"@types/jest": "^30.0.0",
@@ -42,20 +39,16 @@
 		"baseline-browser-mapping": "^2.11.46",
 		"bootstrap": "^5.3.9",
 		"bootstrap-icons": "^1.13.2",
-		"eslint": "^10.17.0",
-		"eslint-config-prettier": "^10.2.0",
-		"eslint-plugin-prettier": "^5.5.7",
-		"globals": "^17.15.1",
 		"husky": "^9.1.7",
 		"inquirer": "^16.0.2",
 		"jest": "^30.5.2",
-		"jiti": "^2.7.0",
 		"marked": "^18.4.4",
+		"oxlint": "^1.99.0",
+		"oxlint-tsgolint": "^7.1.2000",
 		"parcel": "^2.16.4",
 		"prettier": "3.10.3",
 		"tsx": "^4.23.16",
-		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.77.0"
+		"typescript": "^7.1.2"
 	},
 	"dependencies": {
 		"@sentry/browser": "^11.29.0"
