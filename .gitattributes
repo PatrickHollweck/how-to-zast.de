@@ -1,0 +1,2 @@
+# Alle Textdateien mit LF, passend zu end_of_line in .editorconfig
+* text=auto eol=lf
