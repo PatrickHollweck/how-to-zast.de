@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projekt
 
-how-to-zast hilft Rettungsdienstmitarbeitern in Bayern bei der Abrechnung über die ZAST. Das Programm stellt eine Folge von Fragen zum Einsatz und ermittelt daraus Transportart, Einsatzart und Abrechnung (Tarif und Kostenträger). Fachbegriffe, Bezeichner, UI-Texte und Kommentare sind deutsch; neue Namen sollen dazu passen (z. B. `wurdePatientTransportiert`, `Kostenträger`). Offene fachliche Punkte stehen in `docs.md`. `docs/zast` enthält private Unterlagen und ist per `.gitignore` ausgeschlossen.
+how-to-zast hilft Rettungsdienstmitarbeitern in Bayern bei der Abrechnung über die ZAST. Das Programm stellt eine Folge von Fragen zum Einsatz und ermittelt daraus Transportart, Einsatzart und Abrechnung (Tarif und Kostenträger). Fachbegriffe, Bezeichner, UI-Texte und Kommentare sind deutsch; neue Namen sollen dazu passen (z. B. `wurdePatientTransportiert`, `Kostenträger`). Offene fachliche Punkte stehen in `docs.md`. `docs/zast` enthält private Unterlagen und ist per `.gitignore` ausgeschlossen. Bei fachlichen Fragen zuerst den Wegweiser `docs/zast/README.md` lesen: Er ordnet Fragen und Einsatzarten den passenden PDFs zu und nennt veraltete Stände.
 
 ## Befehle
 
