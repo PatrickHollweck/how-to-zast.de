@@ -2,13 +2,13 @@
 	"name": "how-to-zast",
 	"version": "1.0.0",
 	"description": "A program to help german ems workers with billing choices",
-	"homepage": "https://github.com/PatrickHollweck/how-to-zast#readme",
+	"homepage": "https://github.com/PatrickHollweck/how-to-zast.de#readme",
 	"bugs": {
-		"url": "https://github.com/PatrickHollweck/how-to-zast/issues"
+		"url": "https://github.com/PatrickHollweck/how-to-zast.de/issues"
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/PatrickHollweck/how-to-zast.git"
+		"url": "git+https://github.com/PatrickHollweck/how-to-zast.de.git"
 	},
 	"license": "MIT",
 	"author": "Patrick Hollweck <info@patrickhollweck.de> (https://patrickhollweck.de)",
