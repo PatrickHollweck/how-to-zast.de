@@ -11,7 +11,7 @@
 		"url": "git+https://github.com/PatrickHollweck/how-to-zast.git"
 	},
 	"license": "MIT",
-	"author": "Patrick Hollweck <patrick-hollweck@gmx.de>",
+	"author": "Patrick Hollweck <info@patrickhollweck.de> (https://patrickhollweck.de)",
 	"type": "module",
 	"browserslist": "> 0.5%, last 2 versions, not dead",
 	"scripts": {
@@ -49,9 +49,6 @@
 		"prettier": "3.10.3",
 		"tsx": "^4.23.16",
 		"typescript": "^7.1.2"
-	},
-	"dependencies": {
-		"@sentry/browser": "^11.29.0"
 	},
 	"allowScripts": {
 		"lmdb@2.8.5": true,

@@ -253,7 +253,7 @@ function appendResultButtons() {
 	reportButton$.classList.add("btn", "btn-secondary", "w-auto");
 	reportButton$.innerText = "Fehler melden";
 	reportButton$.addEventListener("click", () =>
-		window.open("mailto:sentry@patrick-hollweck.de"),
+		window.open("mailto:info@patrickhollweck.de"),
 	);
 
 	container$.append(resetButton$);

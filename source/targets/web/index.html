@@ -23,7 +23,7 @@
 				<hr />
 				Dieses Program befindet sich aktuell noch in einem beta Stadium und ist
 				in keinster weise mit der ZAST GmbH affiliiert. Fehler jeder Art bitte
-				<a href="mailto:sentry@patrickhollweck.de">hier</a> melden!
+				<a href="mailto:info@patrickhollweck.de">hier</a> melden!
 			</div>
 		</div>
 
@@ -44,13 +44,24 @@
 				<div>
 					<a href="https://github.com/PatrickHollweck/how-to-zast">Quellcode</a>
 					<span>|</span>
-					<a href="mailto:sentry@patrickhollweck.de">Fehler melden</a>
+					<a href="mailto:info@patrickhollweck.de">Fehler melden</a>
 				</div>
 			</div>
 		</footer>
 
+		<!--
+			Umami muss vor main-web.ts stehen, damit auch Fehler beim Start erfasst werden.
+			Parcel ersetzt NODE_ENV beim Build: Fehler werden nur in Produktion gemeldet.
+		-->
+		<script type="module">
+			window.umamiConfig = { errors: process.env.NODE_ENV === "production" };
+		</script>
+		<script
+			defer
+			src="https://analytics.patrickhollweck.de/script.js"
+			data-website-id="9b20f4f2-2970-440f-9ca7-e85f19551deb"
+		></script>
 		<script type="module" src="./main-web.ts"></script>
 		<link href="./styles.scss" rel="stylesheet" />
-    <script defer src="https://analytics.patrickhollweck.de/script.js" data-website-id="9b20f4f2-2970-440f-9ca7-e85f19551deb"></script>
 	</body>
 </html>

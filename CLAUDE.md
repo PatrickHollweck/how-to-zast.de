@@ -32,7 +32,7 @@ dx npm run codecheck          # format + lint + tsc + Tests
 
 Der gesamte Entscheidungsbaum liegt in `source/core/`. Die Frontends in `source/targets/` liefern nur die Ein- und Ausgabe:
 
-- `targets/web/main-web.ts`: HTML-Oberfläche (`HtmlInputProivder`/`HtmlOutputProvider`, Bootstrap, Markdown über `marked`). Im Produktions-Build ist Sentry aktiv (`process.env["NODE_ENV"] === "production"`).
+- `targets/web/main-web.ts`: HTML-Oberfläche (`HtmlInputProivder`/`HtmlOutputProvider`, Bootstrap, Markdown über `marked`). Fehler gehen im Produktions-Build an Umami: Das Skript in `index.html` meldet nicht abgefangene Fehler selbst, abgefangene meldet `main-web.ts` über `window.umami?.captureException`.
 - `targets/console/main.ts`: Konsolenversion mit inquirer.
 - `core/io/impl/test-io.ts`: `TestInputProvider`/`TestOutputProvider` für die Tests.
 
