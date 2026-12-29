@@ -29,13 +29,15 @@ dx npm run format             # Formatierung mit Prettier korrigieren
 - Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus: über `dx`, wenn es installiert ist, sonst direkt auf dem Host. Die Formatierung prüft er nur; Abweichungen behebt `npm run format`.
 - `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt kleine Updates monatlich, Renovate merged sie bei grüner CI selbst. Major-Versionen brauchen eine Freigabe.
 - Der Web-Dev-Server läuft auf Port 1234 (`appPort` in `.devcontainer/devcontainer.json`). `start:web:container` bindet ihn auf `0.0.0.0`.
-- Die `Dockerfile` führt `codecheck` aus, baut mit `build:prod` und liefert `dist/` über nginx aus.
+- Die `Dockerfile` führt `codecheck` aus, baut mit `build:prod` und liefert `dist/` über nginx aus (`nginx.conf`: Dateien in `assets/` bleiben dauerhaft im Cache, `index.html` wird immer geprüft).
 
 ## Architektur
 
 Der gesamte Entscheidungsbaum liegt in `source/core/`. Die Frontends in `source/targets/` liefern nur die Ein- und Ausgabe:
 
-- `targets/web/main-web.ts`: HTML-Oberfläche (`HtmlInputProivder`/`HtmlOutputProvider`, Bootstrap, Markdown über `marked`). Fehler gehen im Produktions-Build an Umami: Das Skript in `index.html` meldet nicht abgefangene Fehler selbst, abgefangene meldet `main-web.ts` über `window.umami?.captureException`.
+- `targets/web/main-web.ts`: HTML-Oberfläche (`HtmlInputProivder`/`HtmlOutputProvider`). Fehler gehen im Produktions-Build an Umami: Das Skript in `index.html` meldet nicht abgefangene Fehler selbst, abgefangene meldet `main-web.ts` über `window.umami?.captureException`.
+- `targets/web/build/texte.ts`: Vite-Plugin, das alle Markdown-Texte beim Build mit `marked` in HTML umwandelt (`virtual:texte-html`). Der Browser lädt keinen Parser. Es findet Texte in Methoden von `Prompts` und `Messages` sowie in den Konstanten von `Messages`; formatierte Texte an anderer Stelle erscheinen unformatiert, `alle-pfade.test.ts` meldet sie.
+- `targets/web/styles.css`: eigene Styles, aus Bootstrap 5.3 übernommen und auf das Benutzte gekürzt. Neue Klassen müssen dort ergänzt werden, Bootstrap selbst ist nicht installiert.
 - `targets/console/main.ts`: Konsolenversion mit inquirer.
 - `core/io/impl/test-io.ts`: `TestInputProvider`/`TestOutputProvider` für die Tests.
 
