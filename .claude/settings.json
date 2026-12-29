@@ -1,0 +1,21 @@
+{
+	"enabledPlugins": {
+		"impeccable@impeccable": true,
+		"accesslint@accesslint": true,
+		"playground@claude-plugins-official": true
+	},
+	"extraKnownMarketplaces": {
+		"impeccable": {
+			"source": {
+				"source": "github",
+				"repo": "pbakaus/impeccable"
+			}
+		},
+		"accesslint": {
+			"source": {
+				"source": "github",
+				"repo": "AccessLint/skills"
+			}
+		}
+	}
+}
