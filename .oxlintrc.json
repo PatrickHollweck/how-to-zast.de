@@ -1,12 +1,6 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
-	"ignorePatterns": [
-		".claude",
-		"dist",
-		"build-output",
-		".parcel-cache",
-		".sassrc.cjs"
-	],
+	"ignorePatterns": [".claude", "dist", "build-output"],
 	"plugins": ["typescript"],
 	"categories": {
 		"correctness": "off"

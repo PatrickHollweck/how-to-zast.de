@@ -7,4 +7,3 @@ docs/zast
 # Build artifacts
 dist
 build-output
-.parcel-cache

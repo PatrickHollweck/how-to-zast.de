@@ -11,10 +11,10 @@ how-to-zast hilft Rettungsdienstmitarbeitern in Bayern bei der Abrechnung über 
 Das Projekt hat einen `.devcontainer`: npm-Befehle laufen über `dx`, Git direkt auf dem Host. Das Projekt muss auch auf Rechnern ohne `dx` laufen: Skripte in `package.json` rufen `dx` nie auf, dort gelten dieselben Befehle ohne `dx` (Node-Version in `.nvmrc`).
 
 ```bash
-dx npm run start:web:container # Parcel-Dev-Server, von außen erreichbar (ohne dx: start:web)
+dx npm run start:web:container # Vite-Dev-Server, von außen erreichbar (ohne dx: start:web)
 dx npm run start:console      # interaktive Konsolenversion (tsx + inquirer)
 dx npm run build:prod         # Produktions-Build nach dist/
-dx npm run start:test         # alle Jest-Tests
+dx npm run start:test         # alle Vitest-Tests
 dx npm run start:test -- tests/transport.test.ts          # eine Testdatei
 dx npm run start:test -- tests/transport.test.ts -t "EA 9" # ein Test nach Name
 dx npm run lint               # oxlint mit Typinformationen (.oxlintrc.json)
@@ -23,10 +23,11 @@ dx npm run codecheck          # Formatprüfung + lint + tsc + Tests
 dx npm run format             # Formatierung mit Prettier korrigieren
 ```
 
-- Tests immer über `start:test` starten, nicht direkt mit `npx jest`: Das Skript setzt `--experimental-vm-modules` für ESM.
+- Vite (Web) und Vitest (Tests) teilen sich `vite.config.ts`. `describe`, `test` und `expect` sind global verfügbar.
+- Namen, unter denen der Dev-Server erreichbar sein soll, stehen dort in `server.allowedHosts`.
 - TypeScript 7 bringt keine JavaScript-API mehr mit, auf der typescript-eslint aufbaut. Deshalb lintet oxlint mit `oxlint-tsgolint`; `.oxlintrc.json` bildet die Regelsätze `strictTypeChecked` und `stylisticTypeChecked` nach.
 - Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus: über `dx`, wenn es installiert ist, sonst direkt auf dem Host. Die Formatierung prüft er nur; Abweichungen behebt `npm run format`.
-- `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt Updates monatlich.
+- `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt kleine Updates monatlich, Renovate merged sie bei grüner CI selbst. Major-Versionen brauchen eine Freigabe.
 - Der Web-Dev-Server läuft auf Port 1234 (`appPort` in `.devcontainer/devcontainer.json`). `start:web:container` bindet ihn auf `0.0.0.0`.
 - Die `Dockerfile` führt `codecheck` aus, baut mit `build:prod` und liefert `dist/` über nginx aus.
 
@@ -75,4 +76,4 @@ Weitere Helfer in `tests/util.ts`:
 
 ## TypeScript
 
-ESM mit `module: nodenext`: Relative Importe brauchen die Endung `.js`, auch für `.ts`-Dateien. Jest bildet sie per `moduleNameMapper` ab, Parcel und Babel kompilieren. Die Compiler-Optionen sind streng (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`). Reine Typimporte müssen deshalb `import type` verwenden, und `process.env` wird mit `["…"]` indiziert. Formatierung: Prettier mit Tabs.
+ESM mit `module: nodenext`: Relative Importe brauchen die Endung `.js`, auch für `.ts`-Dateien. Vite, Vitest und tsx lösen sie auf und entfernen die Typen ungeprüft; Typfehler findet nur `tsc`. Die Compiler-Optionen sind streng (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`). Reine Typimporte müssen deshalb `import type` verwenden, und `process.env` wird mit `["…"]` indiziert. Formatierung: Prettier mit Tabs.

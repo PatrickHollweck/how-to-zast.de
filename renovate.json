@@ -4,9 +4,10 @@
 	"timezone": "Europe/Berlin",
 	"packageRules": [
 		{
-			"description": "Kleine Updates in einem PR bündeln",
+			"description": "Kleine Updates in einem PR bündeln und bei grüner CI automatisch mergen",
 			"matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-			"groupName": "Kleine Updates"
+			"groupName": "Kleine Updates",
+			"automerge": true
 		},
 		{
 			"description": "Node bleibt auf der LTS-Version von Container, CI und Deployment",
