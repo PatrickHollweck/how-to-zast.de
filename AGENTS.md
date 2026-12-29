@@ -35,17 +35,28 @@ dx npm run format             # Formatierung mit Prettier korrigieren
 
 Der gesamte Entscheidungsbaum liegt in `source/core/`. Die Frontends in `source/targets/` liefern nur die Ein- und Ausgabe:
 
-- `targets/web/main-web.ts`: HTML-Oberfläche (`HtmlInputProivder`/`HtmlOutputProvider`). Fehler gehen im Produktions-Build an Umami: Das Skript in `index.html` meldet nicht abgefangene Fehler selbst, abgefangene meldet `main-web.ts` über `window.umami?.captureException`.
+- `targets/web/main-web.ts`: Einstieg der Weboberfläche. Fehler gehen im Produktions-Build an Umami: Das Skript in `index.html` meldet nicht abgefangene Fehler selbst, abgefangene meldet `main-web.ts` über `window.umami?.captureException`.
+- `targets/web/ablauf.ts`: `spiele` lässt `run(ctx)` bei jeder Antwort von vorn laufen und hält an der ersten offenen Frage oder dem ersten unbestätigten Hinweis. So sind Zurückgehen und Ändern möglich, ohne dass die Logik davon weiß. Sie muss dafür bei gleichen Antworten immer gleich ablaufen.
+- `targets/web/strecke.ts`: hält die Antworten, zeichnet die „Strecke“ und legt jeden Schritt im Browserverlauf ab. Wer eine frühere Antwort ändert, beginnt danach neu: Spätere Antworten und bestätigte Hinweise fallen weg. Die Einstiegsfrage „Ich brauche die ZAST-Nummer für …“ gehört nur zur Oberfläche: „Regelrettungsdienst“ beantwortet `kvTyp` und `vorhaltung` mit der ersten Antwort (`REGELFALL`).
+- `targets/web/halte.ts`: HTML der einzelnen Haltestellen (Frage, Hinweis, Ergebnis). Die Darstellung ergibt sich aus den Daten, nicht aus Sonderfällen je Frage: Kurze Antworten werden zu Kacheln, lange Texte zu einem „Anriss“ mit „mehr“. `bewegung.ts`: Übergänge dazwischen.
+- `targets/web/kurztexte.ts`: kurze Texte für Verlauf und Ergebnis. Neue Fragen und Antworten in `Prompts` brauchen dort einen Eintrag in derselben Reihenfolge, `web-ablauf.test.ts` prüft nur die Anzahl. `häufig` nennt dort die häufigen Antworten einer Frage, alle anderen stehen kompakt unter „Seltener“.
+- `targets/web/vorausschau.ts`: welche Ergebnisse noch möglich sind. `build/vorausschau.ts` berechnet das für den Anfang des Baums beim Build vor (`virtual:vorausschau`), nah am Ende rechnet der Browser selbst.
+- `targets/web/zählung.ts`: meldet je fertigem Durchlauf eine zufällig gezogene Antwort an Umami (Ereignis `antwort`, Eigenschaft = Name der Frage), nur auf how-to-zast.de. Nie mehrere Antworten eines Durchlaufs melden: Umami ordnet sie einer Sitzung zu, daraus ließe sich ein Einsatz ablesen. Die Info-Box beschreibt die Zählung.
+- `targets/web/fachbegriffe.ts`: Fachbegriffe mit Erklärung am Wort. `mitBegriffen` markiert sie in jeder Haltestelle beim ersten Vorkommen. Aufnehmen nur, was in `docs/zast` eindeutig definiert ist, im Originaltext und mit Fundstelle in `quelle` (Entscheidung des Nutzers, siehe `docs/entscheidungen.md`).
+- `targets/web/werte.ts`: Liste aller Werte je Zeile im Ergebnis mit Bedeutung und Quelle. Ein Klick auf Transportart, Einsatzart oder Tarif klappt den Ausschnitt aus der ZAST-Tabelle auf. Die Tabellen stehen im Originaltext in `tabellen.ts`, `alle-pfade.test.ts` gleicht sie mit `ERLAUBTE_ABRECHNUNG` ab.
+- `targets/web/fehlermeldung.ts`: füllt alle Links mit `data-melden` („Fehler melden“) mit Betreff, Leitfragen, Ergebnis, gewählten Antworten und Browserangaben.
+- `targets/web/kv-nummern.ts`: Suche nach KV- und Wachnummern, beim Ergebnis über die Zeile „KV-Nummer“. Die Daten stehen in `kreisverbände.ts` (vom Nutzer am 29.12.2026 freigegeben).
 - `targets/web/build/texte.ts`: Vite-Plugin, das alle Markdown-Texte beim Build mit `marked` in HTML umwandelt (`virtual:texte-html`). Der Browser lädt keinen Parser. Es findet Texte in Methoden von `Prompts` und `Messages` sowie in den Konstanten von `Messages`; formatierte Texte an anderer Stelle erscheinen unformatiert, `alle-pfade.test.ts` meldet sie.
-- `targets/web/styles.css`: eigene Styles, aus Bootstrap 5.3 übernommen und auf das Benutzte gekürzt. Neue Klassen müssen dort ergänzt werden, Bootstrap selbst ist nicht installiert.
+- `targets/web/styles.css`: alle Styles, ohne Framework. Die Schrift kommt aus `@fontsource-variable/atkinson-hyperlegible-next` und wird mit ausgeliefert.
+- Logo: ein ratloser Rettungswagen, daneben ein schiefes „How-to?“ über einem geraden „ZAST!“ (von verwirrt zur Antwort). Gesicht allein in `targets/web/public/favicon.svg` (dazu `apple-touch-icon.png`), mit Schriftzug direkt im Kopf der `index.html` und für helle und dunkle Flächen in `docs/logo/`. Änderungen an der Form überall nachziehen. Die Klassen `logo-…` in der `index.html` bewegen es beim Überfahren.
 - `targets/console/main.ts`: Konsolenversion mit inquirer.
 - `core/io/impl/test-io.ts`: `TestInputProvider`/`TestOutputProvider` für die Tests.
 
-Alle drei bauen `new PromptContext(new IOProvider(input, output))` und rufen `run(ctx)` aus `core/program.ts` auf.
+Alle bauen `new PromptContext(new IOProvider(input, output))` und rufen `run(ctx)` aus `core/program.ts` auf.
 
 **Fragen (`core/prompts/prompts.ts`):** Jede Frage ist eine Methode der Klasse `Prompts`, die `ctx.io.in.select(...)` mit Titel, Beschreibung und Auswahl aufruft. Die Antwortwerte sind Enums aus `core/prompts/types.ts`. Titel, Beschreibungen und Optionsnamen sind Markdown.
 
-**Memoisierung (`core/context.ts`):** `ctx.prompts` ist ein Proxy um `Prompts`. Jede Frage wird nur einmal gestellt, danach kommt die Antwort aus dem Cache. Deshalb kann die Logik dieselbe Frage in verschiedenen Zweigen bedenkenlos erneut aufrufen. Mit `ctx.setCached(key, value)` lassen sich Antworten vorbelegen, die sich aus dem Kontext ergeben (z. B. `warNotarztBeteiligt` bei NAW/ITW); die Frage wird dann nicht mehr gestellt. `flushCached` erzwingt eine erneute Abfrage. Der Proxy meldet dem `TestInputProvider` außerdem den Namen der aktuellen Frage.
+**Memoisierung (`core/context.ts`):** `ctx.prompts` ist ein Proxy um `Prompts`. Jede Frage wird nur einmal gestellt, danach kommt die Antwort aus dem Cache. Deshalb kann die Logik dieselbe Frage in verschiedenen Zweigen bedenkenlos erneut aufrufen. Mit `ctx.setCached(key, value)` lassen sich Antworten vorbelegen, die sich aus dem Kontext ergeben (z. B. `warNotarztBeteiligt` bei NAW/ITW); die Frage wird dann nicht mehr gestellt. `flushCached` erzwingt eine erneute Abfrage. Der Proxy meldet dem `InputProvider` außerdem über `setCurrentQuestion` den Namen der aktuellen Frage.
 
 **Logik (`core/logic/`):**
 

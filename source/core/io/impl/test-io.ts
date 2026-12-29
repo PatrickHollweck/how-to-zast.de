@@ -71,7 +71,7 @@ export class TestInputProvider extends InputProvider {
 		this.askedQuestions = [];
 	}
 
-	public setCurrentQuestion(key: PromptKeys) {
+	public override setCurrentQuestion(key: PromptKeys) {
 		this.currentQuestionKey = key;
 	}
 

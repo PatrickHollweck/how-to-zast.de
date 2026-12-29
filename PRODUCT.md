@@ -38,11 +38,12 @@ Der Nutzer beantwortet Fragen zum Einsatz, statt die passende Nummer in Tabellen
 
 ## Capabilities and Constraints
 
-- Ablauf auf einer einzigen Seite: Erklärung, dann eine Frage nach der anderen, dazwischen Hinweise zum Bestätigen, am Ende die Einsatzabrechnung oder eine Fehlermeldung.
-- **Der Verlauf bleibt sichtbar:** Alle bisherigen Fragen und die gewählten Antworten stehen weiter auf der Seite. Das muss erhalten bleiben.
+- Ablauf auf einer einzigen Seite: kurze Einleitung mit Einstiegsfrage, dann eine Frage nach der anderen, dazwischen Hinweise zum Bestätigen, am Ende die Einsatzabrechnung oder eine Fehlermeldung.
+- **Der Verlauf bleibt sichtbar:** Alle bisherigen Antworten stehen mit einem kurzen Thema weiter auf der Seite, Antippen zeigt die ganze Frage. Das muss erhalten bleiben.
 - Nicht jeder Weg endet mit einer Einsatzart. Nicht verrechenbare Einsätze zeigen nur die Transportart, manche Fälle enden mit einem Hinweis ohne Ergebnis.
-- Antworten lassen sich derzeit nicht zurücknehmen. Ein neuer Durchlauf beginnt mit dem Neuladen der Seite.
-- Zusätzliche Erklärungen zu Antworten sind eingeklappt und erscheinen über den „?“-Button.
+- Jede Antwort lässt sich ändern, spätere Antworten bleiben erhalten, soweit sie noch passen. „Zurück“ (auch die Zurück-Geste des Handys) nimmt einen Schritt zurück. „Neuer Einsatz“ oder Neuladen beginnt von vorn.
+- Unter der offenen Frage steht dezent, wie viele Fragen noch kommen und welche Transportarten, Einsatzarten, Tarife und Kostenträger noch möglich sind.
+- Zusätzliche Erklärungen zu Antworten sind angeschnitten zu sehen, „mehr“ zeigt den ganzen Text.
 - Die Entscheidungslogik ist von der Oberfläche getrennt und wird auch von einer Konsolenversion benutzt.
 - Fragen, Beschreibungen und Hinweise sind Markdown und werden beim Build umgewandelt.
 - Einsatzarten sind offizielle ZAST-Nummern und dürfen nicht umbenannt oder neu nummeriert werden.
@@ -59,7 +60,7 @@ Der Nutzer beantwortet Fragen zum Einsatz, statt die passende Nummer in Tabellen
 - Echte Fragen und Antworten: `source/core/prompts/prompts.ts`, Hinweise: `source/core/io/messages.ts`
 - `tests/alle-pfade.test.ts` geht jeden Pfad durch, den die Oberfläche anbietet.
 - Es gibt kein Logo, keine Nutzerstimmen, keine Nutzungszahlen und keine Freigabe durch die ZAST. Nichts davon erfinden.
-- `docs/zast` ist privat. Daraus nichts in die Oberfläche oder ins Repo kopieren.
+- `docs/zast` ist privat. Daraus nichts in die Oberfläche oder ins Repo kopieren. Ausnahme auf Wunsch des Nutzers: Definitionen der Fachbegriffe (`fachbegriffe.ts`) und Beschreibungen der Transportarten (`werte.ts`) stehen dort im Originaltext mit Quelle, dazu Kreisverbände, KV- und Wachnummern (`kreisverbände.ts`).
 
 ## Product Principles
 
