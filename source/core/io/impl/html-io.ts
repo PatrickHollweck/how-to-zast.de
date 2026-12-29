@@ -56,7 +56,12 @@ export class HtmlOutputProvider extends OutputProvider {
 		messages: string[],
 	): Promise<void> {
 		const container$ = document.createElement("div");
-		container$.setAttribute("role", "alert");
+		const textId = neueId();
+
+		// Kein role="alert": Der Hinweis bekommt den Fokus und würde sonst doppelt vorgelesen.
+		container$.setAttribute("role", "group");
+		container$.setAttribute("aria-labelledby", textId);
+		container$.tabIndex = -1;
 
 		container$.classList.add(
 			"alert",
@@ -71,6 +76,7 @@ export class HtmlOutputProvider extends OutputProvider {
 		);
 
 		let icon: string;
+		let bezeichnung = "Hinweis";
 		switch (type) {
 			case MessageType.Info:
 				icon = ICONS.info;
@@ -78,10 +84,12 @@ export class HtmlOutputProvider extends OutputProvider {
 				break;
 			case MessageType.Warning:
 				icon = ICONS.warnung;
+				bezeichnung = "Warnung";
 				container$.classList.add("alert-warning");
 				break;
 			case MessageType.Alert:
 				icon = ICONS.warnung;
+				bezeichnung = "Warnung";
 				container$.classList.add(
 					"alert-warning",
 					"border",
@@ -95,14 +103,23 @@ export class HtmlOutputProvider extends OutputProvider {
 				break;
 			case MessageType.Error:
 				icon = ICONS.fehler;
+				bezeichnung = "Fehler";
 				container$.classList.add("alert-danger");
 				break;
 		}
 
+		const text = messages.join(" ");
+		const vorsatz = /^\W*Fehler/.test(text)
+			? ""
+			: `<span class="nur-vorlesen">${bezeichnung}:</span>`;
+
 		container$.innerHTML = `
       <div class="d-flex mb-2">
-        <svg class="icon flex-shrink-0 me-3" viewBox="0 0 16 16" aria-hidden="true"><path d="${icon}"/></svg>
-        ${textZuHtml(messages.join(" "))}
+        ${iconHtml(icon, "me-3")}
+        <div id="${textId}">
+          ${vorsatz}
+          ${textZuHtml(text)}
+        </div>
       </div>`;
 
 		const divider$ = document.createElement("hr");
@@ -117,6 +134,7 @@ export class HtmlOutputProvider extends OutputProvider {
 		appendToRoot(container$);
 
 		scrollToTargetAdjusted(container$);
+		container$.focus({ preventScroll: true });
 
 		if (type === MessageType.Error) {
 			appendResultButtons();
@@ -126,6 +144,8 @@ export class HtmlOutputProvider extends OutputProvider {
 			confirmButton$.addEventListener("click", () => {
 				divider$.remove();
 				confirmButton$.remove();
+				// Der fokussierte Button ist weg. Folgt noch eine Frage, übernimmt sie den Fokus.
+				container$.focus({ preventScroll: true });
 				resolve();
 			});
 		});
@@ -171,6 +191,7 @@ export class HtmlInputProivder extends InputProvider {
 
 				const description$ = document.createElement("span");
 				description$.innerHTML = textZuHtml(option.description);
+				description$.id = neueId();
 
 				description$.classList.add(
 					"option-description",
@@ -193,21 +214,30 @@ export class HtmlInputProivder extends InputProvider {
 
 		const explainButton$ = document.createElement("button");
 		explainButton$.innerHTML = "<b>?</b>";
+		explainButton$.setAttribute("aria-label", "Erklärungen zu den Antworten");
+		explainButton$.setAttribute("aria-expanded", "false");
 		explainButton$.classList.add(
 			"btn",
 			"btn-sm",
 			"btn-dark",
-			"rounded-xl",
-			"justify-self-end",
-			"align-self-centert",
+			"btn-hilfe",
+			"flex-shrink-0",
 		);
 
 		let descriptionShown = false;
 		explainButton$.addEventListener("click", () => {
 			for (const { button: button$ } of buttons) {
-				button$.parentElement
-					?.querySelector(".option-description")
-					?.classList.toggle("d-none");
+				const description$ = button$.parentElement?.querySelector(
+					".option-description",
+				);
+
+				description$?.classList.toggle("d-none");
+
+				if (description$ != null && !descriptionShown) {
+					button$.setAttribute("aria-describedby", description$.id);
+				} else {
+					button$.removeAttribute("aria-describedby");
+				}
 
 				button$.parentElement?.classList.toggle("rounded-bottom");
 
@@ -219,6 +249,7 @@ export class HtmlInputProivder extends InputProvider {
 			}
 
 			descriptionShown = !descriptionShown;
+			explainButton$.setAttribute("aria-expanded", String(descriptionShown));
 		});
 
 		const card$ = createCard(options.title, elements, {
@@ -240,7 +271,11 @@ export class HtmlInputProivder extends InputProvider {
 					}
 
 					card$.classList.remove("border-primary");
-					button$.classList.add("btn-success");
+					button$.classList.add("btn-success", "btn-gewählt");
+					button$.insertAdjacentHTML(
+						"afterbegin",
+						`${iconHtml(ICONS.erfolg)}<span class="nur-vorlesen">Gewählt:</span>`,
+					);
 
 					resolve(option);
 				});
@@ -314,7 +349,14 @@ function createCard(
 		"align-items-center",
 	);
 
-	titleDisplay$.innerHTML = textZuHtml(title);
+	const title$ = document.createElement("h2");
+	title$.id = neueId();
+	title$.tabIndex = -1;
+	title$.innerHTML = textZuHtml(title);
+	titleDisplay$.appendChild(title$);
+
+	container$.setAttribute("role", "group");
+	container$.setAttribute("aria-labelledby", title$.id);
 
 	for (const extraElement of options?.extraHeaderElements ?? []) {
 		titleDisplay$.appendChild(extraElement);
@@ -323,12 +365,14 @@ function createCard(
 	container$.appendChild(titleDisplay$);
 
 	const bodyContainer$ = document.createElement("div");
-	bodyContainer$.classList.add(
-		"card-body",
-		"d-flex",
-		"flex-wrap",
-		content.length >= 4 ? "flex-column" : "flex-row",
-	);
+	bodyContainer$.classList.add("card-body", "d-flex");
+
+	// Spalten dürfen nicht umbrechen, sonst werden sie so breit wie ihr längster Text.
+	if (content.length >= 4) {
+		bodyContainer$.classList.add("flex-column");
+	} else {
+		bodyContainer$.classList.add("flex-row", "flex-wrap");
+	}
 
 	for (const element of content) {
 		bodyContainer$.append(element);
@@ -346,6 +390,8 @@ function createCard(
 
 		if (options?.description) {
 			descriptionContainer$.innerHTML = textZuHtml(options.description);
+			descriptionContainer$.id = neueId();
+			container$.setAttribute("aria-describedby", descriptionContainer$.id);
 		}
 
 		if (options?.extraFooterElements) {
@@ -357,10 +403,27 @@ function createCard(
 		container$.appendChild(descriptionContainer$);
 	}
 
+	// Die erste Frage steht schon beim Laden da, der Fokus bleibt dann am Seitenanfang.
+	const istErsteKarte = isFirstScroll;
+
 	appendToRoot(container$);
 	scrollToTargetAdjusted(container$);
 
+	if (!istErsteKarte) {
+		title$.focus({ preventScroll: true });
+	}
+
 	return container$;
+}
+
+let letzteId = 0;
+function neueId() {
+	letzteId += 1;
+	return `element-${letzteId.toString()}`;
+}
+
+function iconHtml(pfad: string, klasse = "") {
+	return `<svg class="icon flex-shrink-0 ${klasse}" viewBox="0 0 16 16" aria-hidden="true"><path d="${pfad}"/></svg>`;
 }
 
 let isFirstScroll = true;
@@ -373,10 +436,8 @@ function scrollToTargetAdjusted(element: HTMLElement, offset = 100) {
 	const elementPosition = element.getBoundingClientRect().top;
 	const offsetPosition = elementPosition + window.pageYOffset - offset;
 
-	window.scrollTo({
-		top: offsetPosition <= 0 ? 0 : offsetPosition,
-		behavior: "smooth",
-	});
+	// Ob sanft gescrollt wird, regelt styles.css (prefers-reduced-motion).
+	window.scrollTo({ top: offsetPosition <= 0 ? 0 : offsetPosition });
 }
 
 function textZuHtml(text: string) {

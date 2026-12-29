@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-		<title>How-2-ZAST</title>
+		<title>How-to-ZAST</title>
 
 		<!--
 			Umami muss vor main-web.ts stehen, damit auch Fehler beim Start erfasst werden.
@@ -21,30 +21,33 @@
 		></script>
 	</head>
 	<body class="container mt-3" style="min-height: 100vh">
-		<h1 class="mt-5">📝 How-to-ZAST</h1>
+		<main>
+			<h1 class="mt-5"><span aria-hidden="true">📝</span> How-to-ZAST</h1>
 
-		<div class="card mt-4">
-			<div class="card-header">
-				<div class="card-header-title">Erklärung</div>
+			<div class="card mt-4">
+				<div class="card-header">
+					<h2>Erklärung</h2>
+				</div>
+
+				<div class="card-body">
+					Die unten dargestellte Abfrage hilft dir die richtige Einsatzart,
+					Transportart und Kostenträger für deinen Rettungsdiensteinsatz zu
+					ermitteln. Bitte lies die angegebenen Beschreibungstexte sorgfältig!
+					Falls dir eine Frage unklar ist, kannst du den "?"-Button benutzen um
+					mehr Informationen zu erhalten.
+					<hr />
+					Dieses Program befindet sich aktuell noch in einem beta Stadium und
+					ist in keinster weise mit der ZAST GmbH affiliiert. Fehler jeder Art
+					bitte
+					<a href="mailto:info@patrickhollweck.de">hier</a> melden!
+				</div>
 			</div>
 
-			<div class="card-body">
-				Die unten dargestellte Abfrage hilft dir die richtige Einsatzart,
-				Transportart und Kostenträger für deinen Rettungsdiensteinsatz zu
-				ermitteln. Bitte lies die angegebenen Beschreibungstexte sorgfältig!
-				Falls dir eine Frage unklar ist, kannst du den "?"-Button benutzen um
-				mehr Informationen zu erhalten.
-				<hr />
-				Dieses Program befindet sich aktuell noch in einem beta Stadium und ist
-				in keinster weise mit der ZAST GmbH affiliiert. Fehler jeder Art bitte
-				<a href="mailto:info@patrickhollweck.de">hier</a> melden!
+			<div class="container">
+				<div id="render-area" class="h-100"></div>
+				<div style="min-height: 50vh"></div>
 			</div>
-		</div>
-
-		<div class="container">
-			<div id="render-area" class="h-100"></div>
-			<div style="min-height: 50vh"></div>
-		</div>
+		</main>
 
 		<footer
 			class="position-fixed bottom-0 start-0 w-100 bg-dark-subtle user-select-none"
