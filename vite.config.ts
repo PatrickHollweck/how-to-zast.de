@@ -15,15 +15,6 @@ export default defineConfig({
 		// Rechnernamen im Tailnet; localhost und IP-Adressen erlaubt Vite immer.
 		allowedHosts: ["server", "laptop", "desktop"],
 	},
-	css: {
-		preprocessorOptions: {
-			scss: {
-				// Bootstrap 5 nutzt noch die alten Sass-Funktionen.
-				silenceDeprecations: ["import", "color-functions", "global-builtin"],
-				quietDeps: true,
-			},
-		},
-	},
 	test: {
 		root: projekt,
 		dir: `${projekt}/tests`,

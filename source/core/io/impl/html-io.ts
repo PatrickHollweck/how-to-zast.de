@@ -1,5 +1,3 @@
-import "bootstrap";
-
 import { marked } from "marked";
 import { Transportart } from "../../logic/einsatzarten.js";
 import { MessageType, OutputProvider } from "../output-provider.js";
