@@ -1,4 +1,6 @@
-import { marked } from "marked";
+import { texteHtml } from "virtual:texte-html";
+
+import { absatzHtml } from "./html-text.js";
 import { Transportart } from "../../logic/einsatzarten.js";
 import { MessageType, OutputProvider } from "../output-provider.js";
 import { InputProvider, type SelectOptions } from "../input-provider.js";
@@ -6,29 +8,50 @@ import { InputProvider, type SelectOptions } from "../input-provider.js";
 import type { ProgramResultNonError } from "../../logic/types.js";
 import { KvTräger } from "../../prompts/types.js";
 
+// Aus Bootstrap Icons, Copyright 2019-2024 The Bootstrap Authors, MIT:
+// https://github.com/twbs/icons/blob/main/LICENSE
+const ICONS = {
+	info: "M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2",
+	warnung:
+		"M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2",
+	erfolg:
+		"M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z",
+	fehler:
+		"M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z",
+};
+
 export class HtmlOutputProvider extends OutputProvider {
-	public override async result(result: ProgramResultNonError): Promise<void> {
+	public override result(result: ProgramResultNonError): Promise<void> {
+		const angabe = (wert: string | number) =>
+			`<strong>${wert.toString()}</strong>`;
+		const abrechnung =
+			result.transportType === Transportart.Verrechenbar ? result : null;
+		const keine = "<em>keine Angabe</em>";
+
 		const display$ = document.createElement("div");
-		display$.classList.add("fs-5");
+		display$.classList.add("fs-5", "md2html");
 
-		display$.innerHTML = await md2html(`
-- KV-Nummer: ${this.ctx.kvType === KvTräger.HauptKv ? "Haupt-KV" : "**Sonderfahrdienst-KV**"}
-- Transportart: **${result.transportType.toString()}**
-- Einsatzart: ${result.transportType === Transportart.Verrechenbar ? `**${result.callType.toString()}**` : "*keine Angabe*"}
-- Tarif: ${result.transportType === Transportart.Verrechenbar ? `**${result.billing.tariff.toString()}**` : "*keine Angabe*"}
-- Kostenträgertyp: ${result.transportType === Transportart.Verrechenbar ? `**${result.billing.target.toString()}**` : "*keine Angabe*"}
-			`);
+		display$.innerHTML = `
+			<ul>
+				<li>KV-Nummer: ${this.ctx.kvType === KvTräger.HauptKv ? "Haupt-KV" : angabe("Sonderfahrdienst-KV")}</li>
+				<li>Transportart: ${angabe(result.transportType)}</li>
+				<li>Einsatzart: ${abrechnung ? angabe(abrechnung.callType) : keine}</li>
+				<li>Tarif: ${abrechnung ? angabe(abrechnung.billing.tariff) : keine}</li>
+				<li>Kostenträgertyp: ${abrechnung ? angabe(abrechnung.billing.target) : keine}</li>
+			</ul>`;
 
-		await createCard("Einsatzabrechnung", [display$], {
+		createCard("Einsatzabrechnung", [display$], {
 			description:
 				"Angaben ohne Gewähr. Um eine neue Abfrage zu starten, einfach die Seite neu laden.",
 			cardClasses: ["text-bg-primary"],
 		});
 
 		appendResultButtons();
+
+		return Promise.resolve();
 	}
 
-	protected override async message(
+	protected override message(
 		type: MessageType,
 		messages: string[],
 	): Promise<void> {
@@ -47,18 +70,18 @@ export class HtmlOutputProvider extends OutputProvider {
 			"fs-5",
 		);
 
-		let icon = "";
+		let icon: string;
 		switch (type) {
 			case MessageType.Info:
-				icon = "bi-info-circle-fill";
+				icon = ICONS.info;
 				container$.classList.add("alert-primary");
 				break;
 			case MessageType.Warning:
-				icon = "bi-exclamation-triangle-fill";
+				icon = ICONS.warnung;
 				container$.classList.add("alert-warning");
 				break;
 			case MessageType.Alert:
-				icon = "bi-exclamation-triangle-fill";
+				icon = ICONS.warnung;
 				container$.classList.add(
 					"alert-warning",
 					"border",
@@ -67,19 +90,19 @@ export class HtmlOutputProvider extends OutputProvider {
 				);
 				break;
 			case MessageType.Success:
-				icon = "bi-check-circle-fill";
+				icon = ICONS.erfolg;
 				container$.classList.add("alert-success");
 				break;
 			case MessageType.Error:
-				icon = "bi-lightning-charge-fill";
+				icon = ICONS.fehler;
 				container$.classList.add("alert-danger");
 				break;
 		}
 
 		container$.innerHTML = `
       <div class="d-flex mb-2">
-        <span class="bi flex-shrink-0 me-3 ${icon}"></span>
-        ${await md2html(messages.join(" "))}
+        <svg class="icon flex-shrink-0 me-3" viewBox="0 0 16 16" aria-hidden="true"><path d="${icon}"/></svg>
+        ${textZuHtml(messages.join(" "))}
       </div>`;
 
 		const divider$ = document.createElement("hr");
@@ -110,13 +133,13 @@ export class HtmlOutputProvider extends OutputProvider {
 }
 
 export class HtmlInputProivder extends InputProvider {
-	override async select<T>(options: SelectOptions<T>): Promise<T> {
+	override select<T>(options: SelectOptions<T>): Promise<T> {
 		const buttons: { option: T; button: HTMLButtonElement }[] = [];
 		const elements: HTMLElement[] = [];
 
 		for (const option of options.choices) {
 			const button$ = document.createElement("button");
-			button$.innerHTML = await md2html(option.name);
+			button$.innerHTML = textZuHtml(option.name);
 
 			button$.classList.add(
 				"btn",
@@ -147,7 +170,7 @@ export class HtmlInputProivder extends InputProvider {
 				);
 
 				const description$ = document.createElement("span");
-				description$.innerHTML = await md2html(option.description);
+				description$.innerHTML = textZuHtml(option.description);
 
 				description$.classList.add(
 					"option-description",
@@ -189,16 +212,16 @@ export class HtmlInputProivder extends InputProvider {
 				button$.parentElement?.classList.toggle("rounded-bottom");
 
 				if (descriptionShown) {
-					button$.style.removeProperty("--bs-btn-border-radius");
+					button$.style.removeProperty("--btn-radius");
 				} else {
-					button$.style.setProperty("--bs-btn-border-radius", "0");
+					button$.style.setProperty("--btn-radius", "0");
 				}
 			}
 
 			descriptionShown = !descriptionShown;
 		});
 
-		const card$ = await createCard(options.title, elements, {
+		const card$ = createCard(options.title, elements, {
 			description: options.description ?? null,
 			cardClasses: ["border-primary"],
 			extraHeaderElements: options.choices.some(
@@ -260,7 +283,7 @@ function appendResultButtons() {
 	appendToRoot(container$);
 }
 
-async function createCard(
+function createCard(
 	title: string,
 	content: HTMLElement[],
 	options?: {
@@ -291,7 +314,7 @@ async function createCard(
 		"align-items-center",
 	);
 
-	titleDisplay$.innerHTML = await md2html(title);
+	titleDisplay$.innerHTML = textZuHtml(title);
 
 	for (const extraElement of options?.extraHeaderElements ?? []) {
 		titleDisplay$.appendChild(extraElement);
@@ -322,7 +345,7 @@ async function createCard(
 		descriptionContainer$.classList.add("card-footer", "md2html");
 
 		if (options?.description) {
-			descriptionContainer$.innerHTML = await md2html(options.description);
+			descriptionContainer$.innerHTML = textZuHtml(options.description);
 		}
 
 		if (options?.extraFooterElements) {
@@ -356,8 +379,6 @@ function scrollToTargetAdjusted(element: HTMLElement, offset = 100) {
 	});
 }
 
-async function md2html(text: string) {
-	return `<div class="md2html">${await marked.parse(text.trim(), {
-		gfm: true,
-	})}</div>`;
+function textZuHtml(text: string) {
+	return `<div class="md2html">${texteHtml[text] ?? absatzHtml(text)}</div>`;
 }

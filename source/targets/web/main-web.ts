@@ -28,7 +28,7 @@ async function main() {
 		window.umami?.captureException(error);
 
 		await ctx.io.out.error(
-			`Es ist ein Software-Fehler aufgetreten! Bitte melden!<hr/>${String(error)}`,
+			`Es ist ein Software-Fehler aufgetreten! Bitte melden! ${String(error)}`,
 		);
 	}
 }

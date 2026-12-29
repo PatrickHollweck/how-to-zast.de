@@ -19,6 +19,11 @@ import {
 	TestOutputProvider,
 } from "../source/core/io/impl/test-io.js";
 
+import {
+	erstelleTexteHtml,
+	texteEinerFrage,
+} from "../source/targets/web/build/texte.js";
+
 type FragenName = Parameters<TestInputProvider["setCurrentQuestion"]>[0];
 
 interface Pfad {
@@ -41,6 +46,7 @@ class PfadEingabe extends TestInputProvider {
 	constructor(
 		private präfix: readonly number[],
 		private offen: number[][],
+		private texte: Set<string>,
 	) {
 		super({});
 	}
@@ -52,6 +58,10 @@ class PfadEingabe extends TestInputProvider {
 	public override select<T>(options: SelectOptions<T>): Promise<T> {
 		if (this.frage == null) {
 			throw new Error("Die aktuelle Frage wurde nicht gesetzt!");
+		}
+
+		for (const text of texteEinerFrage(options)) {
+			this.texte.add(text);
 		}
 
 		// Mehrere Auswahlpunkte mit demselben Wert führen zum selben Pfad
@@ -77,15 +87,14 @@ class PfadEingabe extends TestInputProvider {
 	}
 }
 
-async function allePfade(): Promise<Pfad[]> {
+async function allePfade(texte: Set<string>): Promise<Pfad[]> {
 	const pfade: Pfad[] = [];
 	const offen: number[][] = [[]];
 
 	for (let präfix = offen.pop(); präfix != null; präfix = offen.pop()) {
-		const eingabe = new PfadEingabe(präfix, offen);
-		const ctx = new PromptContext(
-			new IOProvider(eingabe, new TestOutputProvider()),
-		);
+		const eingabe = new PfadEingabe(präfix, offen, texte);
+		const ausgabe = new TestOutputProvider();
+		const ctx = new PromptContext(new IOProvider(eingabe, ausgabe));
 
 		let ergebnis: Pfad["ergebnis"];
 
@@ -93,6 +102,10 @@ async function allePfade(): Promise<Pfad[]> {
 			ergebnis = await run(ctx);
 		} catch (fehler) {
 			ergebnis = { abbruch: (fehler as Error).message };
+		}
+
+		for (const { text } of ausgabe.getMeldungen()) {
+			texte.add(text);
 		}
 
 		pfade.push({ antworten: eingabe.antworten, ergebnis });
@@ -205,9 +218,10 @@ const OFFENE_ABRECHNUNG: Partial<Record<Einsatzart, string[]>> = {
 
 describe("Alle Pfade des Programms", () => {
 	let pfade: Pfad[] = [];
+	const texte = new Set<string>();
 
 	beforeAll(async () => {
-		pfade = await allePfade();
+		pfade = await allePfade(texte);
 	}, 300_000);
 
 	const ergebnisse = () =>
@@ -227,6 +241,16 @@ describe("Alle Pfade des Programms", () => {
 		);
 
 		expect(abbrüche).toEqual([]);
+	});
+
+	test("Jeder Text mit Formatierung wird beim Build umgewandelt", async () => {
+		const tabelle = await erstelleTexteHtml();
+		const fehlend = [...texte].filter(
+			(text) => /[*<]|^\s*(#+ |>|-|\d+\.)/m.test(text) && !(text in tabelle),
+		);
+
+		expect(texte.size).toBeGreaterThan(100);
+		expect(fehlend).toEqual([]);
 	});
 
 	test("Keine Frage wird in einem Pfad zweimal gestellt", () => {

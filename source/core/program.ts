@@ -49,8 +49,7 @@ async function startPrompting(ctx: PromptContext): Promise<ProgramResult> {
 
 		case t.KvTyp.Privat:
 			return {
-				error:
-					"**Keine Erfassung und Abrechnung über die ZAST!** Der jeweilige Durchführende rechnet gemäß seines Vertrages direkt mit den Kostenträgern ab!",
+				error: ctx.messages.KEINE_ZAST_ABRECHNUNG,
 			};
 	}
 
