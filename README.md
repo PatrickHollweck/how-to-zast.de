@@ -19,7 +19,7 @@ Bekannte Lücken stehen in [docs/offene-punkte.md](docs/offene-punkte.md).
 
 ## Entwicklung
 
-Benötigt wird Node.js 24. Alternativ bringt der Dev-Container in `.devcontainer` die passende Version mit.
+Benötigt wird Node.js 26. Alternativ bringt der Dev-Container in `.devcontainer` die passende Version mit.
 
 ```bash
 npm ci
@@ -34,6 +34,7 @@ Die Web-Version läuft dann unter <http://localhost:1234>.
 | `npm run start:console` | Version für die Konsole                                     |
 | `npm run start:test`    | Tests                                                       |
 | `npm run codecheck`     | Formatierung, Lint, Typprüfung und Tests (vor jedem Commit) |
+| `npm run format`        | Formatierung korrigieren                                    |
 | `npm run build:prod`    | Produktions-Build nach `dist/`                              |
 
 ### Aufbau
@@ -52,7 +53,7 @@ docker build -t how-to-zast .
 docker run --rm -p 8080:80 how-to-zast
 ```
 
-Das Image führt beim Bauen die Tests aus und liefert die Web-Version über nginx unter <http://localhost:8080> aus.
+Das Image führt beim Bauen alle Prüfungen aus und liefert die Web-Version über nginx unter <http://localhost:8080> aus.
 
 ## Lizenz
 

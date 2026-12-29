@@ -12,10 +12,10 @@
 				"--runTestsByPath",
 				"${jest.testFile}"
 			],
-			"cwd": "/home/patrick/Documents/code/how-to-zast",
+			"cwd": "${workspaceFolder}",
 			"console": "integratedTerminal",
 			"internalConsoleOptions": "neverOpen",
-			"program": "/home/patrick/Documents/code/how-to-zast/node_modules/.bin/jest"
+			"program": "${workspaceFolder}/node_modules/.bin/jest"
 		}
 	]
 }

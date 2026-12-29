@@ -1,5 +1,6 @@
 # Stage 1: Build
-FROM node:24-alpine AS builder
+# Nicht alpine: tsgolint (typbasiertes Linting) braucht glibc
+FROM node:26-slim AS builder
 WORKDIR /app
 
 # Erst package-Dateien kopieren (nutzt Docker Layer-Caching)
@@ -9,8 +10,8 @@ RUN npm ci
 # Restlichen Source-Code kopieren und bauen
 COPY . .
 
-# Schlaegt ein Test fehl, bricht das Deployment ab und die alte Version bleibt online
-RUN npm run start:test
+# Schlaegt eine Pruefung fehl, bricht das Deployment ab und die alte Version bleibt online
+RUN npm run codecheck
 
 RUN npm run build:prod
 
