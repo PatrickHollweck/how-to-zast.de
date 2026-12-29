@@ -13,6 +13,6 @@
 	// Belegt (Coolify): 80, 443, 6001, 6002, 8000, 8080.
 	"appPort": ["1234:1234"],
 	"features": {
-		"ghcr.io/devcontainers/features/node:1": { "version": "26" }
+		"ghcr.io/devcontainers/features/node:2": { "version": "26" }
 	}
 }
