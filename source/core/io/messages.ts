@@ -11,7 +11,7 @@ export class Messages {
 		"Ein NAW kann nicht ohne Arzt transportieren!";
 
 	public readonly KEIN_TRANSPORTMITTEL =
-		"Abrechnung unmöglich! Ihr gewähltes Fahrzeug ist kein zugelassenes Transportmittel und kann somit keinen Transport abrechnen! NEF und VEF sind **keine** Transportmittel! Es wurde wahrscheinlich nur ein Arzt zur Einsatzstelle verbracht...?!";
+		"Abrechnung unmöglich! Dein gewähltes Fahrzeug ist kein zugelassenes Transportmittel und kann somit keinen Transport abrechnen! NEF und VEF sind **keine** Transportmittel! Es wurde wahrscheinlich nur ein Arzt zur Einsatzstelle verbracht...?!";
 
 	public readonly VERLEGUNG_OHNE_TRANSPORT =
 		"**Fehler:** Eine Verlegung ohne Transport gibt es nicht... Dieses Einsatzszenario ist so nicht möglich.";
@@ -23,7 +23,7 @@ export class Messages {
 		"Ein NEF / NAW kann nicht zu einer VEF-Verlegung alarmiert werden! In diesem Fall handelt es sich um einen Notarzteinsatz!";
 
 	public readonly VEF_VERLEGUNG_ÜBERGABE_NICHT_MÖGL =
-		"Eine VEF-Verlegung kann nicht abrechnungsfähig an ein anderes Transportmittel übergeben werden! Ihr Fahrzeug kann keinen Transport abrechnen. Das schlussendlich transportierende Rettungsmittel schreibt die VEF-Verlegung.";
+		"Eine VEF-Verlegung kann nicht abrechnungsfähig an ein anderes Transportmittel übergeben werden! Dein Fahrzeug kann keinen Transport abrechnen. Das schlussendlich transportierende Rettungsmittel schreibt die VEF-Verlegung.";
 
 	public readonly KEINE_ZAST_ABRECHNUNG =
 		"**Keine Erfassung und Abrechnung über die ZAST!** Der jeweilige Durchführende rechnet gemäß seines Vertrages direkt mit den Kostenträgern ab!";
@@ -159,7 +159,7 @@ Abrechnung **ausschließlich** als KTP-Notfall, falls kein RTW zur Verfügung st
 
 	public async ktpDakHinfahrtZuNichtKhsAmbulanterBehandlungHinweis() {
 		await this.io.out.info(
-			"Die Verordnung und Genehmigung innerhalb von 10 Tagen unter Angabe der Vorgangsnummer per EMail oder Fax an Ihre/n Sachbearbeiter/in der ZAST GmbH senden. Zusammensetzung der Vorgangsnummer: (KV-Nummer/RW-Nummer/Auftragsnummer/Monat/Jahr)",
+			"Die Verordnung und Genehmigung innerhalb von 10 Tagen unter Angabe der Vorgangsnummer per EMail oder Fax an deine/n Sachbearbeiter/in der ZAST GmbH senden. Zusammensetzung der Vorgangsnummer: (KV-Nummer/RW-Nummer/Auftragsnummer/Monat/Jahr)",
 		);
 	}
 
