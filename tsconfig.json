@@ -3,7 +3,7 @@
 	"exclude": ["build-output/**/*", "dist/**/*", ".parcel-cache/**/*"],
 	"compilerOptions": {
 		"rootDir": "./",
-		"outDir": "build-output",
+		"noEmit": true,
 
 		"module": "nodenext",
 		"target": "esnext",

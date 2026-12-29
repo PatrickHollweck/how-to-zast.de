@@ -1,1 +1,7 @@
-npm run codecheck
+# Mit dx laufen im Container dieselben Versionen wie in CI und Deployment.
+# Rechner ohne dx pruefen direkt mit dem lokalen Node.
+if command -v dx >/dev/null 2>&1; then
+	dx npm run codecheck
+else
+	npm run codecheck
+fi

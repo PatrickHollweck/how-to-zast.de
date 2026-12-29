@@ -8,25 +8,27 @@ how-to-zast hilft Rettungsdienstmitarbeitern in Bayern bei der Abrechnung über 
 
 ## Befehle
 
-Das Projekt hat einen `.devcontainer`: npm-Befehle laufen über `dx`, Git direkt auf dem Host.
+Das Projekt hat einen `.devcontainer`: npm-Befehle laufen über `dx`, Git direkt auf dem Host. Das Projekt muss auch auf Rechnern ohne `dx` laufen: Skripte in `package.json` rufen `dx` nie auf, dort gelten dieselben Befehle ohne `dx` (Node-Version in `.nvmrc`).
 
 ```bash
-dx npm run start:web          # Parcel-Dev-Server für die Web-Version
+dx npm run start:web:container # Parcel-Dev-Server, von außen erreichbar (ohne dx: start:web)
 dx npm run start:console      # interaktive Konsolenversion (tsx + inquirer)
 dx npm run build:prod         # Produktions-Build nach dist/
 dx npm run start:test         # alle Jest-Tests
 dx npm run start:test -- tests/transport.test.ts          # eine Testdatei
 dx npm run start:test -- tests/transport.test.ts -t "EA 9" # ein Test nach Name
 dx npm run lint               # oxlint mit Typinformationen (.oxlintrc.json)
-dx npx tsc                    # Typprüfung
-dx npm run codecheck          # format + lint + tsc + Tests
+dx npm run typecheck          # Typprüfung (tsc, schreibt keine Dateien)
+dx npm run codecheck          # Formatprüfung + lint + tsc + Tests
+dx npm run format             # Formatierung mit Prettier korrigieren
 ```
 
 - Tests immer über `start:test` starten, nicht direkt mit `npx jest`: Das Skript setzt `--experimental-vm-modules` für ESM.
 - TypeScript 7 bringt keine JavaScript-API mehr mit, auf der typescript-eslint aufbaut. Deshalb lintet oxlint mit `oxlint-tsgolint`; `.oxlintrc.json` bildet die Regelsätze `strictTypeChecked` und `stylisticTypeChecked` nach.
-- Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus, also auch `prettier --write .`. Der Hook läuft auf dem Host.
-- Für den Web-Dev-Server ist in `.devcontainer/devcontainer.json` noch kein `appPort` eingetragen. Parcel nutzt standardmäßig Port 1234 und muss im Container mit `--host 0.0.0.0` laufen.
-- Die `Dockerfile` baut mit `build:prod` und liefert `dist/` über nginx aus.
+- Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus: über `dx`, wenn es installiert ist, sonst direkt auf dem Host. Die Formatierung prüft er nur; Abweichungen behebt `npm run format`.
+- `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt Updates monatlich.
+- Der Web-Dev-Server läuft auf Port 1234 (`appPort` in `.devcontainer/devcontainer.json`). `start:web:container` bindet ihn auf `0.0.0.0`.
+- Die `Dockerfile` führt `codecheck` aus, baut mit `build:prod` und liefert `dist/` über nginx aus.
 
 ## Architektur
 

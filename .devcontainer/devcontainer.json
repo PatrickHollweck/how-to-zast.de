@@ -11,7 +11,7 @@
 	// Ports als "host:container" schreiben, z. B. ["3000:3000"]: auf diesem Server sind sie dann nur
 	// über Tailscale erreichbar (http://vmd39096:3000). Eine bloße Zahl landet nur auf 127.0.0.1.
 	// Belegt (Coolify): 80, 443, 6001, 6002, 8000, 8080.
-	"appPort": [],
+	"appPort": ["1234:1234"],
 	"features": {
 		"ghcr.io/devcontainers/features/node:1": { "version": "24" }
 	}

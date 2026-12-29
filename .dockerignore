@@ -1,0 +1,14 @@
+# Abhaengigkeiten installiert das Image selbst
+node_modules
+
+# Private Unterlagen
+docs/zast
+
+# Build-Ergebnisse
+dist
+build-output
+.parcel-cache
+
+# Fuer den Build nicht noetig
+.git
+.claude
