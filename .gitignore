@@ -7,3 +7,6 @@ docs/zast
 # Build artifacts
 dist
 build-output
+
+# Worktrees von Claude Code
+.claude/worktrees
