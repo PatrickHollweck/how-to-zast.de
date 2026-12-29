@@ -27,7 +27,7 @@ dx npm run format             # Formatierung mit Prettier korrigieren
 - Namen, unter denen der Dev-Server erreichbar sein soll, stehen dort in `server.allowedHosts`.
 - TypeScript 7 bringt keine JavaScript-API mehr mit, auf der typescript-eslint aufbaut. Deshalb lintet oxlint mit `oxlint-tsgolint`; `.oxlintrc.json` bildet die Regelsätze `strictTypeChecked` und `stylisticTypeChecked` nach.
 - Der Husky-Pre-Commit-Hook führt `npm run codecheck` aus: über `dx`, wenn es installiert ist, sonst direkt auf dem Host. Die Formatierung prüft er nur; Abweichungen behebt `npm run format`.
-- `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt Updates monatlich.
+- `.github/workflows/ci.yml` führt dieselben Prüfungen und `build:prod` für jeden PR und jeden Push auf `main` aus. `renovate.json` bündelt kleine Updates monatlich, Renovate merged sie bei grüner CI selbst. Major-Versionen brauchen eine Freigabe.
 - Der Web-Dev-Server läuft auf Port 1234 (`appPort` in `.devcontainer/devcontainer.json`). `start:web:container` bindet ihn auf `0.0.0.0`.
 - Die `Dockerfile` führt `codecheck` aus, baut mit `build:prod` und liefert `dist/` über nginx aus.
 
