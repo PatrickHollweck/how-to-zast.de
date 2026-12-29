@@ -13,6 +13,11 @@ export abstract class InputProvider {
 		this.ctx = ctx;
 	}
 
+	/** Nennt vor jeder Frage den Namen ihrer Methode in `Prompts`. */
+	public setCurrentQuestion(_name: string) {
+		// Nur nötig, wenn Antworten einer Frage zugeordnet werden
+	}
+
 	public abstract select<T>(options: SelectOptions<T>): Promise<T>;
 
 	public async selectBool(

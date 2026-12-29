@@ -51,7 +51,9 @@ Abrechnung **ausschließlich** als KTP-Notfall, falls kein RTW zur Verfügung st
 
 	public async hinweisNotarztHerkunftAngeben() {
 		await this.io.out.info(
-			`Notarztstandort des eingesetzen Notarzt im ZAST-Info Feld angeben! Beispiel: "Notarzt aus: Ulm, Österreich, ..."`,
+			`Notarztstandort des eingesetzen Notarzt im ZAST-Info Feld angeben!
+
+Beispiel: "Notarzt aus: Ulm, Österreich, ..."`,
 		);
 	}
 

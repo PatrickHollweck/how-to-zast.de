@@ -23,6 +23,7 @@ import {
 	erstelleTexteHtml,
 	texteEinerFrage,
 } from "../source/targets/web/build/texte.js";
+import { TABELLEN } from "../source/targets/web/tabellen.js";
 
 type FragenName = Parameters<TestInputProvider["setCurrentQuestion"]>[0];
 
@@ -335,6 +336,22 @@ describe("Alle Pfade des Programms", () => {
 		);
 
 		expect(tatsächlich).toEqual(erwartet);
+	});
+
+	test("Die angezeigten Tabellen enthalten genau die erlaubten Abrechnungen", () => {
+		for (const einsatzart of getNumberEnumOptions(Einsatzart)) {
+			const zeilen = TABELLEN.flatMap((tabelle) => tabelle.zeilen)
+				.filter((zeile) => zeile.einsatzart === (einsatzart as number))
+				.map(
+					({ tarif, kostenträger }) => `${tarif.toString()}/${kostenträger}`,
+				);
+
+			expect(zeilen.sort(), Einsatzart[einsatzart]).toEqual(
+				ERLAUBTE_ABRECHNUNG[einsatzart]
+					.map((paar) => paar.replace(/ # .*/, ""))
+					.sort(),
+			);
+		}
 	});
 
 	test("Jede Transportart und jede Einsatzart ist erreichbar", () => {

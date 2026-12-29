@@ -299,7 +299,9 @@ Auszug aus der <a href="https://www.g-ba.de/richtlinien/25/">Krankentransport Ri
 	public wurdePatientTransportiert() {
 		return this.ctx.io.in.selectBool(
 			"Wurde ein Patient mit **ihrem** Fahrzeug **transportiert**?",
-			`Nur "Ja", bei Transport zu verrechenbarem Zielort. Beispiel: "Nach Hause" fahren bei Notfalleinsatz nicht erlaubt!`,
+			`Nur "Ja", bei Transport zu verrechenbarem Zielort.
+
+Beispiel: "Nach Hause" fahren bei Notfalleinsatz nicht erlaubt!`,
 		);
 	}
 
@@ -307,10 +309,14 @@ Auszug aus der <a href="https://www.g-ba.de/richtlinien/25/">Krankentransport Ri
 		return this.ctx.io.in.select({
 			title: "Auf welchem Fahrzeug bist du eingesetzt?",
 			choices: [
-				{ name: "KTW, N-KTW", value: t.Fahrzeug.KTW },
+				{
+					name: "KTW",
+					description: "auch: N-KTW",
+					value: t.Fahrzeug.KTW,
+				},
 				{
 					name: "RTW",
-					description: "auch: V-RTW (Verlegungs-RTW)",
+					description: "auch: V-RTW, I-RTW, …",
 					value: t.Fahrzeug.RTW,
 				},
 				{ name: "NEF", value: t.Fahrzeug.NEF },

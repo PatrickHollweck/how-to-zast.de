@@ -8,7 +8,7 @@ Hier steht, wie das Programm fachliche Zweifelsfälle behandelt und warum. Offen
 - Jeder Eintrag nennt Datum, Regel, Grundlage und Umsetzung. Steht die Regel nicht in den Unterlagen, wird das ausdrücklich gesagt.
 - Wird eine Entscheidung geändert, bleibt der alte Eintrag stehen und verweist auf den neuen.
 - Vorschläge (V-Nummern) sind **nicht** entschieden. Nach der Zusage werden sie zu einem E-Eintrag und fallen unten weg.
-- Das Repo ist öffentlich: Regeln in eigenen Worten wiedergeben und nur Datei und Seite nennen, nicht aus den ZAST-Unterlagen kopieren.
+- Das Repo ist öffentlich: Regeln in eigenen Worten wiedergeben und nur Datei und Seite nennen, nicht aus den ZAST-Unterlagen kopieren. Ausnahme (29.12.2026): Die Erklärungen der Fachbegriffe und Transportarten in der Weboberfläche zeigen den Originaltext mit Quelle. Kreisverbände, KV-Nummern und Wachnummern sind ebenfalls freigegeben, ebenso die Tabellen zu Transportarten, Krankentransport-, Notfall- und Notarzteinsätzen (beim Ergebnis unter Transportart, Einsatzart und Tarif).
 
 „Schulung“ meint `docs/zast/schulungen/notsan-schulung-2025-26.pdf`, „Tabelle“ die Einsatzarten-PDFs in `docs/zast/einsatzarten/`. Beides ist privat und liegt nicht im Repo.
 

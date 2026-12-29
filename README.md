@@ -1,4 +1,9 @@
-# How-to-ZAST
+<h1>
+	<picture>
+		<source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dunkel.svg" />
+		<img src="docs/logo/logo.svg" alt="How-to-ZAST" height="64" />
+	</picture>
+</h1>
 
 **Deployed unter: [how-to-zast.de](https://how-to-zast.de)**
 

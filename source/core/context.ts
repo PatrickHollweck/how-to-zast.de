@@ -1,7 +1,6 @@
 import { Prompts } from "./prompts/prompts.js";
 import { Messages } from "./io/messages.js";
 
-import { TestInputProvider } from "./io/impl/test-io.js";
 import { assertObjectHasKey, type PickAssignableKeys } from "./util/types.js";
 
 import type { IOProvider } from "./io/io-provider.js";
@@ -30,10 +29,7 @@ export class PromptContext {
 		const getCachedValue = (target: Prompts, key: string) => {
 			assertObjectHasKey(target, key);
 
-			// TODO: Find a better way of doing this without testing for the concrete class!
-			if (this.io.in instanceof TestInputProvider) {
-				this.io.in.setCurrentQuestion(key);
-			}
+			this.io.in.setCurrentQuestion(key);
 
 			if (!this.cache.has(key)) {
 				this.cache.set(key, target[key]());
