@@ -1,14 +1,12 @@
 # How-to-ZAST
 
+**Deployed unter: [how-to-zast.de](https://how-to-zast.de)**
+
 How-to-ZAST hilft Rettungsdienstmitarbeitern in Bayern bei der Abrechnung über die ZAST. Das Programm stellt Fragen zum Einsatz und ermittelt daraus:
 
 - **Transportart**
 - **Einsatzart**, mit der offiziellen ZAST-Nummer
 - **Tarif und Kostenträger**
-
-Transportarten, die nicht verrechenbar sind, haben keine Einsatzart und keinen Kostenträger.
-
-**Zur Anwendung: [how-to-zast.de](https://how-to-zast.de)**
 
 > [!NOTE]
 > Das Projekt ist in der Beta-Phase und steht in keiner Verbindung zur ZAST GmbH. Alle Angaben sind ohne Gewähr.
