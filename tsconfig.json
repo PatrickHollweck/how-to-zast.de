@@ -1,6 +1,5 @@
 {
-	"include": ["source/**/*.ts", "tests/**/*.ts"],
-	"exclude": ["build-output/**/*", "dist/**/*", ".parcel-cache/**/*"],
+	"include": ["source/**/*.ts", "tests/**/*.ts", "vite.config.ts"],
 	"compilerOptions": {
 		"rootDir": "./",
 		"noEmit": true,
@@ -8,7 +7,7 @@
 		"module": "nodenext",
 		"target": "esnext",
 		"lib": ["esnext", "DOM"],
-		"types": ["node", "jest"],
+		"types": ["node", "vitest/globals"],
 
 		"noUnusedLocals": true,
 		"noImplicitReturns": true,

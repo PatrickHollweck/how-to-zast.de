@@ -8,7 +8,6 @@ docs/zast
 # Build artifacts
 dist
 build-output
-.parcel-cache
 
 # Worktrees von Claude Code
 .claude/worktrees

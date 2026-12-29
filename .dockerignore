@@ -7,7 +7,6 @@ docs/zast
 # Build-Ergebnisse
 dist
 build-output
-.parcel-cache
 
 # Fuer den Build nicht noetig
 .git
