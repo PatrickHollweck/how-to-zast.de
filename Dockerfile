@@ -18,10 +18,11 @@ RUN npm run build:prod
 # Stage 2: Auslieferung mit Nginx
 FROM nginx:alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
 # Gebaute dist-Dateien in den Nginx-Webroot kopieren
 COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Cache-Header
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
