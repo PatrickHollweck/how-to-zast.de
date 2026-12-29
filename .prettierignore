@@ -11,3 +11,6 @@ build-output
 
 # Worktrees von Claude Code
 .claude/worktrees
+
+# Berichte von Impeccable
+.impeccable/audit
