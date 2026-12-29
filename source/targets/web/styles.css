@@ -1,0 +1,10 @@
+@import "bootstrap/dist/css/bootstrap.css";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+.md2html {
+	p,
+	ol,
+	ul {
+		margin-bottom: 0 !important;
+	}
+}
