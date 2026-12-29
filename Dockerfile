@@ -1,6 +1,6 @@
 # Stage 1: Build
 # Nicht alpine: tsgolint (typbasiertes Linting) braucht glibc
-FROM node:24-slim AS builder
+FROM node:26-slim AS builder
 WORKDIR /app
 
 # Erst package-Dateien kopieren (nutzt Docker Layer-Caching)

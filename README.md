@@ -21,7 +21,7 @@ Bekannte Lücken stehen in [docs/offene-punkte.md](docs/offene-punkte.md).
 
 ## Entwicklung
 
-Benötigt wird Node.js 24. Alternativ bringt der Dev-Container in `.devcontainer` die passende Version mit.
+Benötigt wird Node.js 26. Alternativ bringt der Dev-Container in `.devcontainer` die passende Version mit.
 
 ```bash
 npm ci
